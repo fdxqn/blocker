@@ -70,9 +70,7 @@ class CrashGuardMonitor @Inject constructor(
                 val crashCount = list.count { it.eventType == "CRASH_SUSPECT" }
                 "- $pkg: 打开窗口 ${list.size} 次, 疑似广告页 $adCount 次, 疑似崩溃 $crashCount 次"
             }
-        return "近 7 天应用运行脱敏摘要：
-" + lines.joinToString("
-")
+        return "近 7 天应用运行脱敏摘要：\n" + lines.joinToString("\n")
     }
 
     companion object {
