@@ -304,8 +304,6 @@ private fun AppDetailTabContent(
                         onSaveConfig = onSaveConfig,
                         onFetchModels = onFetchModels,
                         progressFlow = progressFlow,
-                        onDisableComponents = onDisableComponents,
-                        onEnableComponents = onEnableComponents,
                         inFlight = inFlight,
                         isRefreshing = list.isRefreshing,
                         actions = rowActions,
