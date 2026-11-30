@@ -34,6 +34,15 @@ import androidx.compose.ui.unit.dp
 import com.merxury.blocker.core.ai.model.AdviceLevel
 import com.merxury.blocker.core.ai.model.ComponentAdvice
 
+/** 徽章配色预先算好，避免每次重组都构造颜色对象。 */
+private object BadgeColors {
+    val Disable = Badge(Color(0xFFE6F4EA), Color(0xFF137333))
+    val Optional = Badge(Color(0xFFFEF7E0), Color(0xFFB06000))
+    val Keep = Badge(Color(0xFFFCE8E6), Color(0xFFC5221F))
+}
+
+private class Badge(val background: Color, val foreground: Color)
+
 /**
  * 挂载在 Blocker 每个组件列表项下方的简短中文说明区。
  * 格式：建议标签 + 作用（<=18字） + 关闭影响（<=20字）。
@@ -44,11 +53,13 @@ fun ComponentAdviceBanner(
     modifier: Modifier = Modifier,
     showPurpose: Boolean = true,
 ) {
-    val (badgeBg, badgeFg) = when (advice.level) {
-        AdviceLevel.SUGGEST_DISABLE -> Color(0xFFE6F4EA) to Color(0xFF137333)
-        AdviceLevel.OPTIONAL -> Color(0xFFFEF7E0) to Color(0xFFB06000)
-        AdviceLevel.KEEP_ENABLED -> Color(0xFFFCE8E6) to Color(0xFFC5221F)
+    val badge = when (advice.level) {
+        AdviceLevel.SUGGEST_DISABLE -> BadgeColors.Disable
+        AdviceLevel.OPTIONAL -> BadgeColors.Optional
+        AdviceLevel.KEEP_ENABLED -> BadgeColors.Keep
     }
+    val badgeBg = badge.background
+    val badgeFg = badge.foreground
 
     Surface(
         modifier = modifier

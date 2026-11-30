@@ -37,6 +37,7 @@ import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -45,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.merxury.blocker.core.ai.model.AiProviderConfig
 import com.merxury.blocker.core.ai.ui.ComponentAdviceBanner
 import com.merxury.blocker.core.ai.ui.OneClickAnalyzeBar
@@ -56,6 +58,8 @@ import com.merxury.blocker.core.ui.TrackScrollJank
 import com.merxury.blocker.core.ui.component.ComponentRow
 import com.merxury.blocker.core.ui.component.NoComponentScreen
 import com.merxury.blocker.feature.appdetail.impl.AdviceUiState
+import com.merxury.blocker.feature.appdetail.impl.AnalyzeProgress
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * The rows of one component tab. Pulling down refreshes the app; the rows shown meanwhile are the
@@ -78,21 +82,22 @@ internal fun ComponentTabContent(
     onAnalyze: () -> Unit = {},
     onSaveConfig: (AiProviderConfig) -> Unit = {},
     onFetchModels: (AiProviderConfig) -> Unit = {},
+    progressFlow: StateFlow<AnalyzeProgress>? = null,
     onRefresh: () -> Unit = {},
 ) {
     var showAiSettings by rememberSaveable { mutableStateOf(false) }
     val refreshState = rememberPullRefreshState(refreshing = isRefreshing, onRefresh = onRefresh)
-    val unknownCount = rows.count { it.id.className !in adviceState.advice }
+    val advice = adviceState.advice
+    val unknownCount = remember(rows, advice) { rows.count { it.id.className !in advice } }
 
     Column(modifier = modifier.fillMaxSize()) {
         if (unknownCount > 0 || adviceState.isAnalyzing) {
-            OneClickAnalyzeBar(
+            AnalyzeBarHost(
                 unknownCount = unknownCount,
                 isAnalyzing = adviceState.isAnalyzing,
-                onAnalyzeClick = onAnalyze,
-                onOpenAiSettings = { showAiSettings = true },
-                progressDone = adviceState.progressDone,
-                progressTotal = adviceState.progressTotal,
+                progressFlow = progressFlow,
+                onAnalyze = onAnalyze,
+                onOpenSettings = { showAiSettings = true },
             )
         }
         adviceState.message?.let { message ->
@@ -143,6 +148,32 @@ internal fun ComponentTabContent(
     }
 }
 
+/**
+ * 只让这一小块订阅解析进度：进度每跳一次仅重组这里，下面的组件列表不受影响。
+ */
+@Composable
+private fun AnalyzeBarHost(
+    unknownCount: Int,
+    isAnalyzing: Boolean,
+    progressFlow: StateFlow<AnalyzeProgress>?,
+    onAnalyze: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    val progress by if (progressFlow != null) {
+        progressFlow.collectAsStateWithLifecycle()
+    } else {
+        remember { mutableStateOf(AnalyzeProgress()) }
+    }
+    OneClickAnalyzeBar(
+        unknownCount = unknownCount,
+        isAnalyzing = isAnalyzing,
+        onAnalyzeClick = onAnalyze,
+        onOpenAiSettings = onOpenSettings,
+        progressDone = progress.done,
+        progressTotal = progress.total,
+    )
+}
+
 @Composable
 private fun ComponentRows(
     rows: List<ComponentRow>,
@@ -160,18 +191,26 @@ private fun ComponentRows(
         LazyColumn(modifier = Modifier.testTag("component:list"), state = listState) {
             items(items = rows, key = { it.id.className }) { row ->
                 val componentAdvice = adviceState.advice[row.id.className]
-                Column {
+                if (componentAdvice == null) {
                     ComponentRowItem(
                         row = row,
                         inFlight = row.id in inFlight,
                         actions = actions,
                         isSelectionMode = isSelectionMode,
                         isSelected = row.id in selected,
-                        advicePurpose = componentAdvice?.purposeShort,
                     )
-                    componentAdvice?.let {
+                } else {
+                    Column {
+                        ComponentRowItem(
+                            row = row,
+                            inFlight = row.id in inFlight,
+                            actions = actions,
+                            isSelectionMode = isSelectionMode,
+                            isSelected = row.id in selected,
+                            advicePurpose = componentAdvice.purposeShort,
+                        )
                         ComponentAdviceBanner(
-                            advice = it,
+                            advice = componentAdvice,
                             modifier = Modifier.padding(horizontal = 16.dp),
                             // The purpose already took the description slot of the row above.
                             showPurpose = false,

@@ -71,6 +71,7 @@ import com.merxury.blocker.feature.appdetail.impl.ui.AppDetailTopBar
 import com.merxury.blocker.feature.appdetail.impl.ui.ComponentRowActions
 import com.merxury.blocker.core.ai.model.AiProviderConfig
 import com.merxury.blocker.feature.appdetail.impl.ui.ComponentTabContent
+import kotlinx.coroutines.flow.StateFlow
 import com.merxury.blocker.feature.appdetail.impl.ui.TopBarActions
 import com.merxury.blocker.feature.appdetail.impl.ui.text
 import kotlinx.coroutines.CoroutineScope
@@ -108,6 +109,7 @@ internal fun AppDetailContent(
     onAnalyze: () -> Unit = {},
     onSaveConfig: (AiProviderConfig) -> Unit = {},
     onFetchModels: (AiProviderConfig) -> Unit = {},
+    progressFlow: StateFlow<AnalyzeProgress>? = null,
     modifier: Modifier = Modifier,
     showBackButton: Boolean = true,
     searchQuery: String? = null,
@@ -159,6 +161,7 @@ internal fun AppDetailContent(
                     onAnalyze = onAnalyze,
                     onSaveConfig = onSaveConfig,
                     onFetchModels = onFetchModels,
+                    progressFlow = progressFlow,
                     modifier = contentModifier,
                 )
             }
@@ -228,6 +231,7 @@ private fun AppDetailTabContent(
     onAnalyze: () -> Unit = {},
     onSaveConfig: (AiProviderConfig) -> Unit = {},
     onFetchModels: (AiProviderConfig) -> Unit = {},
+    progressFlow: StateFlow<AnalyzeProgress>? = null,
     modifier: Modifier = Modifier,
 ) {
     val tabState = list.tabs
@@ -287,6 +291,7 @@ private fun AppDetailTabContent(
                         onAnalyze = onAnalyze,
                         onSaveConfig = onSaveConfig,
                         onFetchModels = onFetchModels,
+                        progressFlow = progressFlow,
                         inFlight = inFlight,
                         isRefreshing = list.isRefreshing,
                         actions = rowActions,

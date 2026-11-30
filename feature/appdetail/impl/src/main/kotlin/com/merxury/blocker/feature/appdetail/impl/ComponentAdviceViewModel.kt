@@ -16,6 +16,7 @@
 
 package com.merxury.blocker.feature.appdetail.impl
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.merxury.blocker.core.ai.config.AiProviderConfigStore
@@ -35,6 +36,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /** Everything the component lists draw for the AI advice, in one value. */
+@Immutable
 data class AdviceUiState(
     val advice: Map<String, ComponentAdvice> = emptyMap(),
     val config: AiProviderConfig = AiProviderConfig(),
@@ -43,9 +45,14 @@ data class AdviceUiState(
     val models: List<String> = emptyList(),
     val isFetchingModels: Boolean = false,
     val configError: String? = null,
-    val progressDone: Int = 0,
-    val progressTotal: Int = 0,
 )
+
+/**
+ * How far a running analysis has got. Kept in its own flow so a progress tick invalidates the bar
+ * only, not the component list under it.
+ */
+@Immutable
+data class AnalyzeProgress(val done: Int = 0, val total: Int = 0)
 
 /**
  * The short Chinese explanation shown under each component row.
@@ -62,6 +69,9 @@ class ComponentAdviceViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(AdviceUiState(config = configStore.load()))
     val uiState: StateFlow<AdviceUiState> = _uiState.asStateFlow()
+
+    private val _progress = MutableStateFlow(AnalyzeProgress())
+    val progress: StateFlow<AnalyzeProgress> = _progress.asStateFlow()
 
     private var observedPackageName: String? = null
     private var offlinePopulatedFor: String? = null
@@ -146,12 +156,14 @@ class ComponentAdviceViewModel @Inject constructor(
             showMessage("当前没有可解析的组件")
             return
         }
-        _uiState.update { it.copy(isAnalyzing = true, progressDone = 0, progressTotal = inputs.size) }
+        _uiState.update { it.copy(isAnalyzing = true) }
+        _progress.value = AnalyzeProgress(done = 0, total = inputs.size)
         viewModelScope.launch {
             val result = repository.analyzeUnknownWithAi(inputs, state.config) { done, total ->
-                _uiState.update { it.copy(progressDone = done, progressTotal = total) }
+                _progress.value = AnalyzeProgress(done = done, total = total)
             }
-            _uiState.update { it.copy(isAnalyzing = false, progressDone = 0, progressTotal = 0) }
+            _uiState.update { it.copy(isAnalyzing = false) }
+            _progress.value = AnalyzeProgress()
             result.fold(
                 onSuccess = { report ->
                     showMessage(

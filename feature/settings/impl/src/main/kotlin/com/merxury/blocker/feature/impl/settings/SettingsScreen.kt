@@ -80,6 +80,7 @@ import com.merxury.blocker.feature.impl.settings.SettingsUiState.Success
 import com.merxury.blocker.feature.impl.settings.item.AppListSettings
 import com.merxury.blocker.feature.impl.settings.item.BackupSettings
 import com.merxury.blocker.feature.impl.settings.item.BlockerRulesSettings
+import com.merxury.blocker.feature.impl.settings.item.AboutAndSupportSection
 import com.merxury.blocker.feature.impl.settings.item.BlockerSettings
 import com.merxury.blocker.feature.impl.settings.item.IfwRulesSettings
 import com.merxury.blocker.feature.impl.settings.item.PmRulesSettings
@@ -364,6 +365,12 @@ fun SettingsContent(
             enabled = allowStatistics,
             icon = ImageVectorIcon(BlockerIcons.Analytics),
         )
+        HorizontalDivider()
+        ItemHeader(
+            title = "关于与支持",
+            extraIconPadding = true,
+        )
+        AboutAndSupportSection()
         Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.safeDrawing))
     }
 }

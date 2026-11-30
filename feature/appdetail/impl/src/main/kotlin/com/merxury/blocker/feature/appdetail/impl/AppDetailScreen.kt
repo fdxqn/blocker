@@ -145,6 +145,7 @@ fun AppDetailScreen(
         onAnalyze = adviceViewModel::analyze,
         onSaveConfig = adviceViewModel::saveConfig,
         onFetchModels = adviceViewModel::fetchModels,
+        progressFlow = adviceViewModel.progress,
         searchQuery = searchQuery,
         modifier = modifier,
         showBackButton = showBackButton,
