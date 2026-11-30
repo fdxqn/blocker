@@ -69,4 +69,6 @@
     <string name="feature_appdetail_api_profile_personal">个人资料</string>
     <string name="feature_appdetail_api_profile_work">工作资料</string>
     <string name="feature_appdetail_api_profile_user">用户 %1$d</string>
+    <string name="feature_appdetail_api_ai_advice">AI 组件建议</string>
+    <string name="feature_appdetail_api_ai_advice_summary">已识别 %1$d 组第三方 SDK，%2$d 个组件仍在启用</string>
 </resources>

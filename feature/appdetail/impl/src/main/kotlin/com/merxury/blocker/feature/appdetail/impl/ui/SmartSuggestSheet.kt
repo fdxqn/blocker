@@ -28,6 +28,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +51,7 @@ fun SmartSuggestSheetContent(
     groups: List<SdkGroup>,
     onApply: (List<String>) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenGroups: () -> Unit = {},
 ) {
     var selected by remember { mutableStateOf(SdkStrategy.ADS_ONLY) }
     val plan = SdkRecommender.plan(selected, groups)
@@ -113,6 +115,12 @@ fun SmartSuggestSheetContent(
                 .padding(top = 12.dp),
         ) {
             Text("应用建议")
+        }
+        TextButton(
+            onClick = onOpenGroups,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("按 SDK 分组逐组处理")
         }
         Spacer(Modifier.padding(bottom = 16.dp))
     }

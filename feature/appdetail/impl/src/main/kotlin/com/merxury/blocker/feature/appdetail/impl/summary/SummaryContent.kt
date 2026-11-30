@@ -56,6 +56,9 @@ internal fun SummaryContent(
     onShowAppInfoClick: () -> Unit = {},
     showBackgroundActivity: Boolean = false,
     onShowBackgroundActivity: () -> Unit = {},
+    sdkGroupCount: Int = 0,
+    sdkEnabledCount: Int = 0,
+    onShowSdkAdvice: () -> Unit = {},
     onExportRules: () -> Unit = {},
     onImportRules: () -> Unit = {},
     onExportIfw: () -> Unit = {},
@@ -80,6 +83,9 @@ internal fun SummaryContent(
                     onShowAppInfoClick = onShowAppInfoClick,
                     showBackgroundActivity = showBackgroundActivity,
                     onShowBackgroundActivity = onShowBackgroundActivity,
+                    sdkGroupCount = sdkGroupCount,
+                    sdkEnabledCount = sdkEnabledCount,
+                    onShowSdkAdvice = onShowSdkAdvice,
                     onExportRules = onExportRules,
                     onImportRules = onImportRules,
                     onExportIfw = onExportIfw,
@@ -101,6 +107,9 @@ private fun AppSummary(
     onShowAppInfoClick: () -> Unit,
     showBackgroundActivity: Boolean,
     onShowBackgroundActivity: () -> Unit,
+    sdkGroupCount: Int,
+    sdkEnabledCount: Int,
+    onShowSdkAdvice: () -> Unit,
     onExportRules: () -> Unit,
     onImportRules: () -> Unit,
     onExportIfw: () -> Unit,
@@ -151,6 +160,17 @@ private fun AppSummary(
                 title = stringResource(wakeString.feature_wake_api_title),
                 summary = stringResource(wakeString.feature_wake_api_app_detail_summary),
                 onItemClick = onShowBackgroundActivity,
+            )
+        }
+        if (sdkGroupCount > 0) {
+            BlockerSettingItem(
+                title = stringResource(id = string.feature_appdetail_api_ai_advice),
+                summary = stringResource(
+                    id = string.feature_appdetail_api_ai_advice_summary,
+                    sdkGroupCount,
+                    sdkEnabledCount,
+                ),
+                onItemClick = onShowSdkAdvice,
             )
         }
         HorizontalDivider()

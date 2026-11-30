@@ -35,6 +35,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -70,8 +73,12 @@ import com.merxury.blocker.feature.appdetail.impl.summary.SummaryContent
 import com.merxury.blocker.feature.appdetail.impl.ui.AppDetailTopBar
 import com.merxury.blocker.feature.appdetail.impl.ui.ComponentRowActions
 import com.merxury.blocker.core.ai.model.AiProviderConfig
+import com.merxury.blocker.core.ai.rules.SdkComponent
+import com.merxury.blocker.core.ai.rules.SdkGrouping
+import androidx.compose.material3.ModalBottomSheet
 import com.merxury.blocker.feature.appdetail.impl.ui.ComponentTabContent
-import com.merxury.blocker.feature.appdetail.impl.ui.SdkEntrySection
+import com.merxury.blocker.feature.appdetail.impl.ui.SdkBatchSheetContent
+import com.merxury.blocker.feature.appdetail.impl.ui.SmartSuggestSheetContent
 import kotlinx.coroutines.flow.StateFlow
 import com.merxury.blocker.feature.appdetail.impl.ui.TopBarActions
 import com.merxury.blocker.feature.appdetail.impl.ui.text
@@ -120,6 +127,21 @@ internal fun AppDetailContent(
     rowActions: ComponentRowActions = ComponentRowActions(),
     actions: AppDetailActions = AppDetailActions(),
 ) {
+    val sdkGroups = remember(list.components) {
+        val loaded = list.components as? ComponentsUiState.Loaded
+        val rows = loaded?.components?.let {
+            it.receivers + it.services + it.activities + it.providers
+        }.orEmpty()
+        SdkGrouping.group(rows.map { SdkComponent(it.id.className, it.enabled) })
+    }
+    val sdkEnabledCount = sdkGroups.sumOf { it.enabledCount }
+    var showSdkSuggestSheet by rememberSaveable { mutableStateOf(false) }
+    var showSdkGroupSheet by rememberSaveable { mutableStateOf(false) }
+    val sdkPackageName = (list.components as? ComponentsUiState.Loaded)
+        ?.components?.receivers?.firstOrNull()?.id?.packageName
+        ?: (list.components as? ComponentsUiState.Loaded)?.components?.services?.firstOrNull()?.id?.packageName
+        ?: header.app?.packageName.orEmpty()
+
     val systemStatusHeight = WindowInsets.systemBars.asPaddingValues().calculateTopPadding()
     val toolbarHeightRange = with(LocalDensity.current) {
         MinToolbarHeight.roundToPx() + systemStatusHeight.roundToPx()..MaxToolbarHeight.roundToPx() + systemStatusHeight.roundToPx()
@@ -152,28 +174,52 @@ internal fun AppDetailContent(
                 // nothing could be read, perhaps because the app is not installed for the user.
                 AppNotShown(list = list, onGrantAccess = actions.onGrantAccess, modifier = contentModifier)
             } else {
-                Column(modifier = contentModifier) {
-                    SdkEntrySection(
-                        components = (list.components as? ComponentsUiState.Loaded)?.components,
-                        onDisableComponents = onDisableComponents,
-                        onEnableComponents = onEnableComponents,
-                    )
-                    AppDetailTabContent(
-                        app = app,
-                        header = header,
-                        list = list,
-                        inFlight = control.inFlight,
-                        batchRunning = !control.batchActionsEnabled,
-                        rowActions = rowActions,
-                        actions = actions,
-                        adviceState = adviceState,
-                        onAnalyze = onAnalyze,
-                        onSaveConfig = onSaveConfig,
-                        onFetchModels = onFetchModels,
-                        progressFlow = progressFlow,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                AppDetailTabContent(
+                    app = app,
+                    header = header,
+                    list = list,
+                    inFlight = control.inFlight,
+                    batchRunning = !control.batchActionsEnabled,
+                    rowActions = rowActions,
+                    actions = actions,
+                    adviceState = adviceState,
+                    onAnalyze = onAnalyze,
+                    onSaveConfig = onSaveConfig,
+                    onFetchModels = onFetchModels,
+                    progressFlow = progressFlow,
+                    sdkGroupCount = sdkGroups.size,
+                    sdkEnabledCount = sdkEnabledCount,
+                    onShowSdkAdvice = { showSdkSuggestSheet = true },
+                    modifier = contentModifier,
+                )
+            }
+        }
+        if (showSdkSuggestSheet) {
+            ModalBottomSheet(onDismissRequest = { showSdkSuggestSheet = false }) {
+                SmartSuggestSheetContent(
+                    groups = sdkGroups,
+                    onApply = { names ->
+                        showSdkSuggestSheet = false
+                        onDisableComponents(names.map { ComponentId(sdkPackageName, it) })
+                    },
+                    onOpenGroups = {
+                        showSdkSuggestSheet = false
+                        showSdkGroupSheet = true
+                    },
+                )
+            }
+        }
+        if (showSdkGroupSheet) {
+            ModalBottomSheet(onDismissRequest = { showSdkGroupSheet = false }) {
+                SdkBatchSheetContent(
+                    groups = sdkGroups,
+                    onDisable = { names ->
+                        onDisableComponents(names.map { ComponentId(sdkPackageName, it) })
+                    },
+                    onEnable = { names ->
+                        onEnableComponents(names.map { ComponentId(sdkPackageName, it) })
+                    },
+                )
             }
         }
         val bottomInset = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
@@ -277,6 +323,9 @@ private fun AppDetailTabContent(
                     onShowAppInfoClick = actions.onShowInLibChecker,
                     showBackgroundActivity = header.launch == LaunchMode.OWN_USER && header.backgroundActivityAvailable,
                     onShowBackgroundActivity = actions.onShowBackgroundActivity,
+                    sdkGroupCount = sdkGroupCount,
+                    sdkEnabledCount = sdkEnabledCount,
+                    onShowSdkAdvice = onShowSdkAdvice,
                     onExportRules = actions.onExportRules,
                     onImportRules = actions.onImportRules,
                     onExportIfw = actions.onExportIfw,
