@@ -95,6 +95,7 @@ internal fun ComponentTabContent(
 ) {
     var showAiSettings by rememberSaveable { mutableStateOf(false) }
     var showSdkSheet by rememberSaveable { mutableStateOf(false) }
+    var showSuggestSheet by rememberSaveable { mutableStateOf(false) }
     val sdkGroups = remember(rows) {
         SdkGrouping.group(rows.map { SdkComponent(it.id.className, it.enabled) })
     }
@@ -126,6 +127,9 @@ internal fun ComponentTabContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
+                TextButton(onClick = { showSuggestSheet = true }) {
+                    Text("智能建议")
+                }
                 TextButton(onClick = { showSdkSheet = true }) {
                     Text("批量处理")
                 }
@@ -159,6 +163,18 @@ internal fun ComponentTabContent(
                 state = refreshState,
                 modifier = Modifier.align(Alignment.TopCenter),
                 scale = true,
+            )
+        }
+    }
+
+    if (showSuggestSheet) {
+        ModalBottomSheet(onDismissRequest = { showSuggestSheet = false }) {
+            SmartSuggestSheetContent(
+                groups = sdkGroups,
+                onApply = { names ->
+                    showSuggestSheet = false
+                    onDisableComponents(names.map { ComponentId(packageName, it) })
+                },
             )
         }
     }
