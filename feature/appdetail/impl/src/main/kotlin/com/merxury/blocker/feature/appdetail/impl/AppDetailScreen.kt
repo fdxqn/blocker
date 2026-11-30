@@ -58,6 +58,7 @@ import com.merxury.blocker.core.ui.control.text
 import com.merxury.blocker.feature.appdetail.api.R.string
 import com.merxury.blocker.feature.appdetail.impl.bottomsheet.ComponentSortBottomSheetRoute
 import com.merxury.blocker.feature.appdetail.impl.componentdetail.ComponentDetailDialog
+import com.merxury.blocker.feature.appdetail.impl.ui.CrashRecoveryDialog
 import com.merxury.blocker.feature.appdetail.impl.ui.ComponentRowActions
 import com.merxury.blocker.feature.appdetail.impl.ui.TopBarActions
 import com.merxury.blocker.feature.appdetail.impl.ui.needsAccess
@@ -87,6 +88,7 @@ fun AppDetailScreen(
     val header by headerViewModel.uiState.collectAsStateWithLifecycle()
     val list by listViewModel.uiState.collectAsStateWithLifecycle()
     val adviceState by adviceViewModel.uiState.collectAsStateWithLifecycle()
+    val recoveryAlert by adviceViewModel.recovery.collectAsStateWithLifecycle()
     val loadedComponents = list.components as? ComponentsUiState.Loaded
     val loadedApp = header.app
     LaunchedEffect(loadedComponents?.components, loadedApp?.packageName) {
@@ -146,7 +148,13 @@ fun AppDetailScreen(
         onSaveConfig = adviceViewModel::saveConfig,
         onFetchModels = adviceViewModel::fetchModels,
         progressFlow = adviceViewModel.progress,
-        onDisableComponents = { components -> controlViewModel.blockAll(components) },
+        onDisableComponents = { components ->
+            adviceViewModel.recordDisables(
+                packageName = components.firstOrNull()?.packageName.orEmpty(),
+                classNames = components.map { it.className },
+            )
+            controlViewModel.blockAll(components)
+        },
         onEnableComponents = { components -> controlViewModel.enableAll(components) },
         searchQuery = searchQuery,
         modifier = modifier,
@@ -155,6 +163,21 @@ fun AppDetailScreen(
         rowActions = rowActions,
         actions = actions,
     )
+    recoveryAlert?.let { alert ->
+        CrashRecoveryDialog(
+            appLabel = header.app?.label ?: alert.packageName,
+            suspectComponents = alert.suspectComponents,
+            onRestore = {
+                controlViewModel.enableAll(
+                    alert.suspectComponents.map { ComponentId(alert.packageName, it) },
+                )
+                adviceViewModel.dismissRecovery(alert.packageName, alert.suspectComponents, restored = true)
+            },
+            onKeep = {
+                adviceViewModel.dismissRecovery(alert.packageName, alert.suspectComponents, restored = false)
+            },
+        )
+    }
     detailOf?.let { name -> ComponentDetailDialog(componentName = name, dismissHandler = { detailOf = null }) }
     if (showSortSheet) {
         ComponentSortBottomSheetRoute(dismissHandler = { showSortSheet = false })

@@ -21,6 +21,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.merxury.blocker.core.ai.config.AiProviderConfigStore
 import com.merxury.blocker.core.ai.model.AiProviderConfig
+import com.merxury.blocker.core.ai.monitor.CrashGuardMonitor
+import com.merxury.blocker.core.ai.monitor.CrashRecoveryAlert
 import com.merxury.blocker.core.ai.model.ComponentAdvice
 import com.merxury.blocker.core.ai.model.ComponentBriefInput
 import com.merxury.blocker.core.ai.repository.ComponentAdviceRepository
@@ -65,6 +67,7 @@ data class AnalyzeProgress(val done: Int = 0, val total: Int = 0)
 class ComponentAdviceViewModel @Inject constructor(
     private val repository: ComponentAdviceRepository,
     private val configStore: AiProviderConfigStore,
+    private val crashGuard: CrashGuardMonitor,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AdviceUiState(config = configStore.load()))
@@ -72,6 +75,10 @@ class ComponentAdviceViewModel @Inject constructor(
 
     private val _progress = MutableStateFlow(AnalyzeProgress())
     val progress: StateFlow<AnalyzeProgress> = _progress.asStateFlow()
+
+    /** 关完组件后如果检测到崩溃，这里给出可恢复的组件清单。 */
+    private val _recovery = MutableStateFlow<CrashRecoveryAlert?>(null)
+    val recovery: StateFlow<CrashRecoveryAlert?> = _recovery.asStateFlow()
 
     private var observedPackageName: String? = null
     private var offlinePopulatedFor: String? = null
@@ -97,6 +104,29 @@ class ComponentAdviceViewModel @Inject constructor(
         offlinePopulatedFor = packageName
         viewModelScope.launch {
             repository.populateOfflineRules(inputs)
+        }
+    }
+
+    init {
+        viewModelScope.launch {
+            crashGuard.recoveryAlerts.collect { alert -> _recovery.value = alert }
+        }
+    }
+
+    /** 批量关闭前登记，24 小时内该应用崩溃才会被提示恢复。 */
+    fun recordDisables(packageName: String, classNames: List<String>) {
+        if (packageName.isBlank() || classNames.isEmpty()) return
+        viewModelScope.launch {
+            classNames.forEach { crashGuard.recordRecentDisable(packageName, it) }
+        }
+    }
+
+    /** 关掉提示；[restored] 为 true 表示这些组件已被恢复，不再参与后续判断。 */
+    fun dismissRecovery(packageName: String, classNames: List<String>, restored: Boolean) {
+        _recovery.value = null
+        if (!restored) return
+        viewModelScope.launch {
+            classNames.forEach { crashGuard.markRestored(packageName, it) }
         }
     }
 
