@@ -71,6 +71,7 @@ import com.merxury.blocker.feature.appdetail.impl.ui.AppDetailTopBar
 import com.merxury.blocker.feature.appdetail.impl.ui.ComponentRowActions
 import com.merxury.blocker.core.ai.model.AiProviderConfig
 import com.merxury.blocker.feature.appdetail.impl.ui.ComponentTabContent
+import com.merxury.blocker.feature.appdetail.impl.ui.SdkEntrySection
 import kotlinx.coroutines.flow.StateFlow
 import com.merxury.blocker.feature.appdetail.impl.ui.TopBarActions
 import com.merxury.blocker.feature.appdetail.impl.ui.text
@@ -151,23 +152,28 @@ internal fun AppDetailContent(
                 // nothing could be read, perhaps because the app is not installed for the user.
                 AppNotShown(list = list, onGrantAccess = actions.onGrantAccess, modifier = contentModifier)
             } else {
-                AppDetailTabContent(
-                    app = app,
-                    header = header,
-                    list = list,
-                    inFlight = control.inFlight,
-                    batchRunning = !control.batchActionsEnabled,
-                    rowActions = rowActions,
-                    actions = actions,
-                    adviceState = adviceState,
-                    onAnalyze = onAnalyze,
-                    onSaveConfig = onSaveConfig,
-                    onFetchModels = onFetchModels,
-                    progressFlow = progressFlow,
-                    onDisableComponents = onDisableComponents,
-                    onEnableComponents = onEnableComponents,
-                    modifier = contentModifier,
-                )
+                Column(modifier = contentModifier) {
+                    SdkEntrySection(
+                        components = (list.components as? ComponentsUiState.Loaded)?.components,
+                        onDisableComponents = onDisableComponents,
+                        onEnableComponents = onEnableComponents,
+                    )
+                    AppDetailTabContent(
+                        app = app,
+                        header = header,
+                        list = list,
+                        inFlight = control.inFlight,
+                        batchRunning = !control.batchActionsEnabled,
+                        rowActions = rowActions,
+                        actions = actions,
+                        adviceState = adviceState,
+                        onAnalyze = onAnalyze,
+                        onSaveConfig = onSaveConfig,
+                        onFetchModels = onFetchModels,
+                        progressFlow = progressFlow,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
         val bottomInset = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
