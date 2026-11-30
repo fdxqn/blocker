@@ -17,8 +17,12 @@ on:
     paths:
       - 'core/ai-assistant/**'
       - 'feature/appdetail/**'
+      - 'feature/settings/**'
       - 'app-compose/**'
+      - 'gradle/**'
+      - 'build-logic/**'
       - 'settings.gradle.kts'
+      - '.github/workflows/build-custom-apk.yml'
 
 jobs:
   build-apk:
