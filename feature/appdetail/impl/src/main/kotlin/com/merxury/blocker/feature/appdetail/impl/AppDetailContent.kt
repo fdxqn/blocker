@@ -152,6 +152,7 @@ internal fun AppDetailContent(
                     batchRunning = !control.batchActionsEnabled,
                     rowActions = rowActions,
                     actions = actions,
+                    advice = advice,
                     modifier = contentModifier,
                 )
             }
@@ -217,6 +218,7 @@ private fun AppDetailTabContent(
     batchRunning: Boolean,
     rowActions: ComponentRowActions,
     actions: AppDetailActions,
+    advice: Map<String, ComponentAdvice> = emptyMap(),
     modifier: Modifier = Modifier,
 ) {
     val tabState = list.tabs
