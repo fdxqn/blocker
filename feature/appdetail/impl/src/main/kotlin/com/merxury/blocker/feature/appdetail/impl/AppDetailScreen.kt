@@ -75,6 +75,7 @@ fun AppDetailScreen(
     headerViewModel: AppHeaderViewModel,
     listViewModel: ComponentListViewModel,
     controlViewModel: ComponentControlViewModel,
+    adviceViewModel: ComponentAdviceViewModel,
     snackbarHostState: SnackbarHostState,
     updateIconThemingState: (IconThemingState) -> Unit,
     onBackClick: () -> Unit,
@@ -85,6 +86,18 @@ fun AppDetailScreen(
 ) {
     val header by headerViewModel.uiState.collectAsStateWithLifecycle()
     val list by listViewModel.uiState.collectAsStateWithLifecycle()
+    val advice by adviceViewModel.advice.collectAsStateWithLifecycle()
+    val loadedComponents = list.components as? ComponentsUiState.Loaded
+    val loadedApp = header.app
+    LaunchedEffect(loadedComponents?.components, loadedApp?.packageName) {
+        if (loadedComponents != null && loadedApp != null) {
+            adviceViewModel.onComponentsLoaded(
+                appName = loadedApp.label,
+                packageName = loadedApp.packageName,
+                components = loadedComponents.components,
+            )
+        }
+    }
     val searchQuery by listViewModel.searchQuery.collectAsStateWithLifecycle()
     val control by controlViewModel.uiState.collectAsStateWithLifecycle()
     KeepFreshWhileStarted(keepFresh = listViewModel::keepFresh, refresh = listViewModel::refresh)
@@ -128,6 +141,7 @@ fun AppDetailScreen(
         header = header,
         list = list,
         control = control,
+        advice = advice,
         searchQuery = searchQuery,
         modifier = modifier,
         showBackButton = showBackButton,

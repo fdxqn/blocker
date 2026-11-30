@@ -18,6 +18,7 @@ package com.merxury.blocker.feature.appdetail.impl.ui
 
 import androidx.compose.foundation.gestures.Orientation.Vertical
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -37,6 +38,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.merxury.blocker.core.ai.model.ComponentAdvice
+import com.merxury.blocker.core.ai.ui.ComponentAdviceBanner
 import com.merxury.blocker.core.designsystem.component.scrollbar.DraggableScrollbar
 import com.merxury.blocker.core.designsystem.component.scrollbar.rememberDraggableScroller
 import com.merxury.blocker.core.designsystem.component.scrollbar.scrollbarState
@@ -59,6 +62,7 @@ internal fun ComponentTabContent(
     modifier: Modifier = Modifier,
     isSelectionMode: Boolean = false,
     selected: Set<ComponentId> = emptySet(),
+    advice: Map<String, ComponentAdvice> = emptyMap(),
     onRefresh: () -> Unit = {},
 ) {
     val refreshState = rememberPullRefreshState(refreshing = isRefreshing, onRefresh = onRefresh)
@@ -72,6 +76,7 @@ internal fun ComponentTabContent(
                 actions = actions,
                 isSelectionMode = isSelectionMode,
                 selected = selected,
+                advice = advice,
             )
         }
         PullRefreshIndicator(
@@ -90,6 +95,7 @@ private fun ComponentRows(
     actions: ComponentRowActions,
     isSelectionMode: Boolean,
     selected: Set<ComponentId>,
+    advice: Map<String, ComponentAdvice>,
 ) {
     val listState = rememberLazyListState()
     val itemCount = rows.size
@@ -98,13 +104,21 @@ private fun ComponentRows(
     Box(Modifier.fillMaxSize()) {
         LazyColumn(modifier = Modifier.testTag("component:list"), state = listState) {
             items(items = rows, key = { it.id.className }) { row ->
-                ComponentRowItem(
-                    row = row,
-                    inFlight = row.id in inFlight,
-                    actions = actions,
-                    isSelectionMode = isSelectionMode,
-                    isSelected = row.id in selected,
-                )
+                Column {
+                    ComponentRowItem(
+                        row = row,
+                        inFlight = row.id in inFlight,
+                        actions = actions,
+                        isSelectionMode = isSelectionMode,
+                        isSelected = row.id in selected,
+                    )
+                    advice[row.id.className]?.let { componentAdvice ->
+                        ComponentAdviceBanner(
+                            advice = componentAdvice,
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                        )
+                    }
+                }
             }
             item {
                 Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.safeDrawing))

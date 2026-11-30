@@ -69,6 +69,7 @@ import com.merxury.blocker.feature.appdetail.impl.sdk.SdkContent
 import com.merxury.blocker.feature.appdetail.impl.summary.SummaryContent
 import com.merxury.blocker.feature.appdetail.impl.ui.AppDetailTopBar
 import com.merxury.blocker.feature.appdetail.impl.ui.ComponentRowActions
+import com.merxury.blocker.core.ai.model.ComponentAdvice
 import com.merxury.blocker.feature.appdetail.impl.ui.ComponentTabContent
 import com.merxury.blocker.feature.appdetail.impl.ui.TopBarActions
 import com.merxury.blocker.feature.appdetail.impl.ui.text
@@ -103,6 +104,7 @@ internal fun AppDetailContent(
     header: AppHeaderUiState,
     list: ComponentListUiState,
     control: ControlUiState,
+    advice: Map<String, ComponentAdvice> = emptyMap(),
     modifier: Modifier = Modifier,
     showBackButton: Boolean = true,
     searchQuery: String? = null,
@@ -270,6 +272,7 @@ private fun AppDetailTabContent(
 
                     is ComponentsUiState.Loaded -> ComponentTabContent(
                         rows = components.components.of(tab),
+                        advice = advice,
                         inFlight = inFlight,
                         isRefreshing = list.isRefreshing,
                         actions = rowActions,

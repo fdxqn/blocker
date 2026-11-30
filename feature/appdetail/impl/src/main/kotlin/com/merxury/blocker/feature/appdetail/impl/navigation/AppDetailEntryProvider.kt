@@ -27,6 +27,7 @@ import com.merxury.blocker.core.ui.LocalSnackbarHostState
 import com.merxury.blocker.feature.appdetail.api.navigation.AppDetailNavKey
 import com.merxury.blocker.feature.appdetail.impl.AppDetailScreen
 import com.merxury.blocker.feature.appdetail.impl.AppHeaderViewModel
+import com.merxury.blocker.feature.appdetail.impl.ComponentAdviceViewModel
 import com.merxury.blocker.feature.appdetail.impl.ComponentControlViewModel
 import com.merxury.blocker.feature.appdetail.impl.ComponentListViewModel
 import com.merxury.blocker.feature.ruledetail.api.navigation.navigateToRuleDetail
@@ -55,6 +56,7 @@ fun EntryProviderScope<NavKey>.appDetailEntry(
             controlViewModel = hiltViewModel<ComponentControlViewModel, ComponentControlViewModel.Factory>(key = "control:$viewModelKey") {
                 it.create(key.packageName, key.userId)
             },
+            adviceViewModel = hiltViewModel<ComponentAdviceViewModel>(key = "advice:$viewModelKey"),
             snackbarHostState = LocalSnackbarHostState.current,
             updateIconThemingState = updateIconThemingState,
             onBackClick = { navigator.goBack() },

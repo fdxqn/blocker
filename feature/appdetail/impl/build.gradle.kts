@@ -26,6 +26,7 @@ android {
     testOptions.unitTests.isIncludeAndroidResources = true
 }
 dependencies {
+    implementation(projects.core.aiAssistant)
     implementation(projects.feature.appdetail.api)
     implementation(projects.feature.ruledetail.api)
     implementation(projects.feature.wake.api)
