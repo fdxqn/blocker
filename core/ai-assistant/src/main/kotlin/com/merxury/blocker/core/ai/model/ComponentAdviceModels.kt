@@ -52,16 +52,43 @@ data class ComponentBriefInput(
 )
 
 /**
+ * 思考（推理）等级。各厂商的写法不同，由请求层按供应商分发：
+ * OpenAI / xAI / 自定义用 `reasoning_effort`，DeepSeek 用 `thinking` + `reasoning_effort`，
+ * 百炼 / 硅基流动用 `enable_thinking` + `thinking_budget`，Kimi 用 `thinking`。
+ *
+ * @property wire 该等级对应的线上取值
+ * @property budget 支持预算的厂商使用的 token 预算
+ */
+@Serializable
+enum class ReasoningLevel(val label: String, val wire: String, val budget: Int?) {
+    DEFAULT("默认", "", null),
+    OFF("关闭", "none", null),
+    LOW("低", "low", 1_024),
+    MEDIUM("中", "medium", 4_096),
+    HIGH("高", "high", 8_192),
+    MAX("最高", "max", 16_384),
+    ;
+
+    val isEnabled: Boolean get() = this != OFF
+}
+
+/**
  * 通用 OpenAI 兼容模型配置。
- * 用户可配置 DeepSeek、通义千问、智谱 GLM、Gemini 兼容端点或本地 Ollama。
+ * 用户可配置 DeepSeek、通义千问、智谱 GLM、Gemini 兼容端点或本地 Ollama 等。
  */
 @Serializable
 data class AiProviderConfig(
+    val providerId: String = ProviderPresets.CUSTOM,
     val baseUrl: String = "https://api.openai.com/v1",
     val apiKey: String = "",
     val model: String = "gpt-4o-mini",
+    val reasoning: ReasoningLevel = ReasoningLevel.DEFAULT,
     val maxBatchSize: Int = 15,
     val timeoutSeconds: Long = 45,
 ) {
-    fun isReady(): Boolean = baseUrl.isNotBlank() && apiKey.isNotBlank() && model.isNotBlank()
+    fun isReady(): Boolean =
+        baseUrl.isNotBlank() && model.isNotBlank() && (apiKey.isNotBlank() || isKeyOptional())
+
+    /** Ollama 这类本地服务不校验 Key。 */
+    fun isKeyOptional(): Boolean = providerId == ProviderPresets.OLLAMA
 }

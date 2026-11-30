@@ -21,11 +21,24 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Serializable
-private data class ChatCompletionRequest(
+internal data class ChatCompletionRequest(
     val model: String,
     val temperature: Double = 0.1,
     val messages: List<ChatMessage>,
+    @SerialName("reasoning_effort") val reasoningEffort: String? = null,
+    val thinking: ThinkingSwitch? = null,
+    @SerialName("enable_thinking") val enableThinking: Boolean? = null,
+    @SerialName("thinking_budget") val thinkingBudget: Int? = null,
+    val reasoning: NestedReasoning? = null,
 )
+
+/** Kimi / DeepSeek 一类用 `thinking: {type}` 开关思考。 */
+@Serializable
+internal data class ThinkingSwitch(val type: String)
+
+/** OpenRouter 一类把等级放进 `reasoning: {effort}`。 */
+@Serializable
+internal data class NestedReasoning(val effort: String)
 
 @Serializable
 private data class ChatMessage(
@@ -152,11 +165,14 @@ class OpenAiBatchAnalyzer @Inject constructor(
         userPrompt: String,
     ): String {
         val endpoint = config.baseUrl.trimEnd('/') + "/chat/completions"
-        val payload = ChatCompletionRequest(
-            model = config.model,
-            messages = listOf(
-                ChatMessage(role = "system", content = systemPrompt),
-                ChatMessage(role = "user", content = userPrompt),
+        val payload = ProviderReasoning.apply(
+            config = config,
+            request = ChatCompletionRequest(
+                model = config.model,
+                messages = listOf(
+                    ChatMessage(role = "system", content = systemPrompt),
+                    ChatMessage(role = "user", content = userPrompt),
+                ),
             ),
         )
         val request = Request.Builder()

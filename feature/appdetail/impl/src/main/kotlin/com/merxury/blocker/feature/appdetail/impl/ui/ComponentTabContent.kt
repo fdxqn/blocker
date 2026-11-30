@@ -77,6 +77,7 @@ internal fun ComponentTabContent(
     adviceState: AdviceUiState = AdviceUiState(),
     onAnalyze: () -> Unit = {},
     onSaveConfig: (AiProviderConfig) -> Unit = {},
+    onFetchModels: (AiProviderConfig) -> Unit = {},
     onRefresh: () -> Unit = {},
 ) {
     var showAiSettings by rememberSaveable { mutableStateOf(false) }
@@ -127,6 +128,10 @@ internal fun ComponentTabContent(
     if (showAiSettings) {
         AiProviderConfigDialog(
             initial = adviceState.config,
+            models = adviceState.models,
+            isFetchingModels = adviceState.isFetchingModels,
+            error = adviceState.configError,
+            onFetchModels = onFetchModels,
             onDismiss = { showAiSettings = false },
             onSave = { config ->
                 onSaveConfig(config)

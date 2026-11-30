@@ -107,6 +107,7 @@ internal fun AppDetailContent(
     adviceState: AdviceUiState = AdviceUiState(),
     onAnalyze: () -> Unit = {},
     onSaveConfig: (AiProviderConfig) -> Unit = {},
+    onFetchModels: (AiProviderConfig) -> Unit = {},
     modifier: Modifier = Modifier,
     showBackButton: Boolean = true,
     searchQuery: String? = null,
@@ -157,6 +158,7 @@ internal fun AppDetailContent(
                     adviceState = adviceState,
                     onAnalyze = onAnalyze,
                     onSaveConfig = onSaveConfig,
+                    onFetchModels = onFetchModels,
                     modifier = contentModifier,
                 )
             }
@@ -225,6 +227,7 @@ private fun AppDetailTabContent(
     adviceState: AdviceUiState = AdviceUiState(),
     onAnalyze: () -> Unit = {},
     onSaveConfig: (AiProviderConfig) -> Unit = {},
+    onFetchModels: (AiProviderConfig) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val tabState = list.tabs
@@ -283,6 +286,7 @@ private fun AppDetailTabContent(
                         adviceState = adviceState,
                         onAnalyze = onAnalyze,
                         onSaveConfig = onSaveConfig,
+                        onFetchModels = onFetchModels,
                         inFlight = inFlight,
                         isRefreshing = list.isRefreshing,
                         actions = rowActions,

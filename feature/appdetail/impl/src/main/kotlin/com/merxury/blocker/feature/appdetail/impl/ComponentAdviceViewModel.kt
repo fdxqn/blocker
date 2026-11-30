@@ -40,6 +40,9 @@ data class AdviceUiState(
     val config: AiProviderConfig = AiProviderConfig(),
     val isAnalyzing: Boolean = false,
     val message: String? = null,
+    val models: List<String> = emptyList(),
+    val isFetchingModels: Boolean = false,
+    val configError: String? = null,
 )
 
 /**
@@ -87,7 +90,42 @@ class ComponentAdviceViewModel @Inject constructor(
 
     fun saveConfig(config: AiProviderConfig) {
         configStore.save(config)
-        _uiState.update { it.copy(config = config) }
+        _uiState.update { it.copy(config = config, configError = null) }
+    }
+
+    /**
+     * Reads the models the draft endpoint offers, so the dialog can list them instead of asking the
+     * user to type a name from memory. Uses the draft, not the saved config: the user is still
+     * editing.
+     */
+    fun fetchModels(draft: AiProviderConfig) {
+        if (_uiState.value.isFetchingModels) return
+        _uiState.update { it.copy(isFetchingModels = true, configError = null, models = emptyList()) }
+        viewModelScope.launch {
+            repository.listModels(draft).fold(
+                onSuccess = { models ->
+                    _uiState.update {
+                        it.copy(
+                            isFetchingModels = false,
+                            models = models,
+                            configError = if (models.isEmpty()) "接口没有返回任何模型" else null,
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    _uiState.update {
+                        it.copy(
+                            isFetchingModels = false,
+                            configError = error.message ?: "拉取模型列表失败",
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    fun clearConfigError() {
+        _uiState.update { it.copy(configError = null) }
     }
 
     /**

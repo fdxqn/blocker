@@ -5,6 +5,7 @@ import com.merxury.blocker.core.ai.db.ComponentAdviceEntity
 import com.merxury.blocker.core.ai.model.AiProviderConfig
 import com.merxury.blocker.core.ai.model.ComponentAdvice
 import com.merxury.blocker.core.ai.model.ComponentBriefInput
+import com.merxury.blocker.core.ai.network.ModelCatalogClient
 import com.merxury.blocker.core.ai.network.OpenAiBatchAnalyzer
 import com.merxury.blocker.core.ai.rules.OfflineComponentRuleEngine
 import kotlinx.coroutines.flow.Flow
@@ -28,11 +29,16 @@ class ComponentAdviceRepository @Inject constructor(
     private val adviceDao: ComponentAdviceDao,
     private val offlineRuleEngine: OfflineComponentRuleEngine,
     private val aiBatchAnalyzer: OpenAiBatchAnalyzer,
+    private val modelCatalogClient: ModelCatalogClient,
 ) {
     fun observeAppAdvice(packageName: String): Flow<Map<String, ComponentAdvice>> =
         adviceDao.observeByPackage(packageName).map { entities ->
             entities.associate { it.componentName to it.toDomain() }
         }
+
+    /** The models the configured endpoint offers; used by the settings screen. */
+    suspend fun listModels(config: AiProviderConfig): Result<List<String>> =
+        modelCatalogClient.listModels(config)
 
     /**
      * 进入应用详情页时调用：先用离线规则补全本地尚无记录的组件，零网络开销。
