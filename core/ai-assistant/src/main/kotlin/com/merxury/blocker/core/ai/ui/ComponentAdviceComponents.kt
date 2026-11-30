@@ -1,0 +1,208 @@
+package com.merxury.blocker.core.ai.ui
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.merxury.blocker.core.ai.model.AdviceLevel
+import com.merxury.blocker.core.ai.model.ComponentAdvice
+
+/**
+ * 挂载在 Blocker 每个组件列表项下方的简短中文说明区。
+ * 格式：建议标签 + 作用（<=18字） + 关闭影响（<=20字）。
+ */
+@Composable
+fun ComponentAdviceBanner(
+    advice: ComponentAdvice,
+    modifier: Modifier = Modifier,
+) {
+    val (badgeBg, badgeFg) = when (advice.level) {
+        AdviceLevel.SUGGEST_DISABLE -> Color(0xFFE6F4EA) to Color(0xFF137333)
+        AdviceLevel.OPTIONAL -> Color(0xFFFEF7E0) to Color(0xFFB06000)
+        AdviceLevel.KEEP_ENABLED -> Color(0xFFFCE8E6) to Color(0xFFC5221F)
+    }
+
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp),
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = advice.level.labelZh,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = badgeFg,
+                    modifier = Modifier
+                        .background(badgeBg, RoundedCornerShape(6.dp))
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                )
+                Text(
+                    text = "作用：${advice.purposeShort}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = advice.source.labelZh,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline,
+                )
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "关闭影响：${advice.disableImpactShort}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/**
+ * 组件列表顶部的“一键解析未知组件”操作条。
+ */
+@Composable
+fun OneClickAnalyzeBar(
+    unknownCount: Int,
+    isAnalyzing: Boolean,
+    onAnalyzeClick: () -> Unit,
+    onOpenAiSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        shape = RoundedCornerShape(12.dp),
+        tonalElevation = 2.dp,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = if (unknownCount > 0) "还有 $unknownCount 个未知组件待解读" else "当前列表组件已全部解读",
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Text(
+                    text = "离线规则优先，AI 解析结果自动本地缓存",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            OutlinedButton(onClick = onOpenAiSettings) {
+                Text("模型")
+            }
+            Spacer(modifier = Modifier.width(6.dp))
+            Button(
+                onClick = onAnalyzeClick,
+                enabled = !isAnalyzing && unknownCount > 0,
+            ) {
+                if (isAnalyzing) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("解析中")
+                } else {
+                    Text("一键解析")
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Android 13–17 侧载应用“受限设置”分步解锁引导弹窗。
+ */
+@Composable
+fun RestrictedSettingsGuideDialog(
+    context: Context,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("解锁无障碍受限设置（Android 13–17）") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("侧载安装的 APK 默认被系统限制开启无障碍，按以下 3 步即可解锁：")
+                Text("1. 点击下方「打开应用信息」")
+                Text("2. 点击页面右上角「⋮ 更多」→ 选择「允许受限设置」并验证密码")
+                Text("3. 返回点击「打开无障碍设置」，启用「组件运行日志学习助手」")
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    context.startActivity(intent)
+                },
+            ) {
+                Text("打开无障碍设置")
+            }
+        },
+        dismissButton = {
+            Row {
+                TextButton(
+                    onClick = {
+                        val intent = Intent(
+                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.fromParts("package", context.packageName, null),
+                        )
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        context.startActivity(intent)
+                    },
+                ) {
+                    Text("打开应用信息")
+                }
+                TextButton(onClick = onDismiss) {
+                    Text("稍后再说")
+                }
+            }
+        },
+    )
+}

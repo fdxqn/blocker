@@ -106,6 +106,7 @@ dependencies {
     implementation(projects.feature.settings.api)
     implementation(projects.feature.settings.impl)
 
+    implementation(projects.core.aiAssistant)
     implementation(projects.core.analytics)
     implementation(projects.core.common)
     implementation(projects.core.data)
