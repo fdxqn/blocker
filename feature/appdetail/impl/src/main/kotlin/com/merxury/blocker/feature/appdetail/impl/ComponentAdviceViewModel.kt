@@ -43,6 +43,8 @@ data class AdviceUiState(
     val models: List<String> = emptyList(),
     val isFetchingModels: Boolean = false,
     val configError: String? = null,
+    val progressDone: Int = 0,
+    val progressTotal: Int = 0,
 )
 
 /**
@@ -144,10 +146,12 @@ class ComponentAdviceViewModel @Inject constructor(
             showMessage("当前没有可解析的组件")
             return
         }
-        _uiState.update { it.copy(isAnalyzing = true) }
+        _uiState.update { it.copy(isAnalyzing = true, progressDone = 0, progressTotal = inputs.size) }
         viewModelScope.launch {
-            val result = repository.analyzeUnknownWithAi(inputs, state.config)
-            _uiState.update { it.copy(isAnalyzing = false) }
+            val result = repository.analyzeUnknownWithAi(inputs, state.config) { done, total ->
+                _uiState.update { it.copy(progressDone = done, progressTotal = total) }
+            }
+            _uiState.update { it.copy(isAnalyzing = false, progressDone = 0, progressTotal = 0) }
             result.fold(
                 onSuccess = { report ->
                     showMessage(

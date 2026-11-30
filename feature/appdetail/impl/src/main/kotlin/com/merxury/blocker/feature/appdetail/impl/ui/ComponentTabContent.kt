@@ -91,6 +91,8 @@ internal fun ComponentTabContent(
                 isAnalyzing = adviceState.isAnalyzing,
                 onAnalyzeClick = onAnalyze,
                 onOpenAiSettings = { showAiSettings = true },
+                progressDone = adviceState.progressDone,
+                progressTotal = adviceState.progressTotal,
             )
         }
         adviceState.message?.let { message ->

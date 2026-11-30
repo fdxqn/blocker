@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -110,6 +111,8 @@ fun OneClickAnalyzeBar(
     onAnalyzeClick: () -> Unit,
     onOpenAiSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    progressDone: Int = 0,
+    progressTotal: Int = 0,
 ) {
     Surface(
         modifier = modifier
@@ -127,14 +130,32 @@ fun OneClickAnalyzeBar(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = if (unknownCount > 0) "还有 $unknownCount 个未知组件待解读" else "当前列表组件已全部解读",
+                    text = if (isAnalyzing && progressTotal > 0) {
+                        "正在解析 $progressDone / $progressTotal 个组件"
+                    } else if (unknownCount > 0) {
+                        "还有 $unknownCount 个未知组件待解读"
+                    } else {
+                        "当前列表组件已全部解读"
+                    },
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Text(
-                    text = "离线规则优先，AI 解析结果自动本地缓存",
+                    text = if (isAnalyzing) {
+                        "逐批提交，完成的结果会立刻写回本地缓存"
+                    } else {
+                        "离线规则优先，AI 解析结果自动本地缓存"
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (isAnalyzing && progressTotal > 0) {
+                    LinearProgressIndicator(
+                        progress = { progressDone.toFloat() / progressTotal },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp),
+                    )
+                }
             }
             Spacer(modifier = Modifier.width(8.dp))
             OutlinedButton(onClick = onOpenAiSettings) {

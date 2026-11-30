@@ -82,6 +82,7 @@ class OpenAiBatchAnalyzer @Inject constructor(
     suspend fun analyzeBatch(
         config: AiProviderConfig,
         inputs: List<ComponentBriefInput>,
+        onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
     ): Result<List<ComponentAdvice>> = withContext(Dispatchers.IO) {
         if (!config.isReady()) {
             return@withContext Result.failure(IllegalStateException("请先在设置中配置 AI 模型地址、API Key 和模型名称"))
@@ -98,7 +99,10 @@ class OpenAiBatchAnalyzer @Inject constructor(
 
         val allResults = mutableListOf<ComponentAdvice>()
         val chunks = inputs.chunked(config.maxBatchSize.coerceIn(1, 20))
+        val total = inputs.size
+        onProgress(0, total)
 
+        var processed = 0
         for (chunk in chunks) {
             val responseText = runCatching {
                 callChatCompletion(
@@ -128,6 +132,8 @@ class OpenAiBatchAnalyzer @Inject constructor(
                     source = AdviceSource.AI_GENERATED,
                 )
             }
+            processed += chunk.size
+            onProgress(processed.coerceAtMost(total), total)
         }
 
         Result.success(allResults)

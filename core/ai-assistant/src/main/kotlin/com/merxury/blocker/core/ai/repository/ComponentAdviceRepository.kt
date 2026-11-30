@@ -66,6 +66,7 @@ class ComponentAdviceRepository @Inject constructor(
     suspend fun analyzeUnknownWithAi(
         inputs: List<ComponentBriefInput>,
         config: AiProviderConfig,
+        onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
     ): Result<BatchAnalyzeReport> {
         if (inputs.isEmpty()) {
             return Result.success(BatchAnalyzeReport(0, 0, 0))
@@ -85,7 +86,7 @@ class ComponentAdviceRepository @Inject constructor(
             )
         }
 
-        val aiResult = aiBatchAnalyzer.analyzeBatch(config, unknownInputs)
+        val aiResult = aiBatchAnalyzer.analyzeBatch(config, unknownInputs, onProgress)
         return aiResult.map { generatedList ->
             if (generatedList.isNotEmpty()) {
                 adviceDao.upsertAll(generatedList.map { ComponentAdviceEntity.fromDomain(it) })
