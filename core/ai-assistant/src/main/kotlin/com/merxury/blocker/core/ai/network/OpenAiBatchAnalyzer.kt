@@ -41,7 +41,7 @@ internal data class ThinkingSwitch(val type: String)
 internal data class NestedReasoning(val effort: String)
 
 @Serializable
-private data class ChatMessage(
+internal data class ChatMessage(
     val role: String,
     val content: String,
 )
