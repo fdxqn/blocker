@@ -17,16 +17,17 @@
 package com.merxury.blocker.feature.impl.settings.item
 
 import android.content.ActivityNotFoundException
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,110 +35,113 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.merxury.blocker.core.ui.BlockerSettingItem
+import com.merxury.blocker.feature.settings.impl.R
 
 /**
  * 与这个改版相关的对外链接。
  *
- * 留空的项在界面上不显示，避免出现点了没反应的入口。填好后重新编译即可生效。
+ * 留空的项在界面上不显示，避免出现点了没反应的入口。
  */
 object ProjectLinks {
 
-    /** 上游原项目。 */
-    const val UPSTREAM = "https://github.com/lihenggui/blocker"
+    /** 网盘下载入口（夸克网盘分享链接）。 */
+    const val PAN = "https://pan.quark.cn/s/e3ccef77d4c2"
 
     /** 本改版仓库，包含组件 AI 解读等改动。 */
     const val FORK = "https://github.com/fdxqn/blocker"
 
-    /** 网盘下载入口（夸克网盘分享链接）。 */
-    const val PAN = ""
+    /** 上游原项目。 */
+    const val UPSTREAM = "https://github.com/lihenggui/blocker"
 
     /** 作者酷安主页。 */
-    const val COOLAPK = ""
+    const val COOLAPK = "https://www.coolapk.com/u/1721862"
 
-    /** 公众号名称与微信号，用于复制后到微信里搜索关注。 */
-    const val WECHAT_NAME = ""
-    const val WECHAT_ID = ""
+    /** 公众号名称，二维码在 drawable-nodpi/wechat_qr.png。 */
+    const val WECHAT_NAME = "有效玩机"
 }
 
 /**
- * 设置页底部的「关于与支持」：原项目、本项目、网盘下载、关注作者。
+ * 设置页底部的「关于与支持」，顺序即用户关心的顺序：
+ * 下载最新版 → 本改版源码 → 原项目 → 关注渠道。
  */
 @Composable
 fun AboutAndSupportSection(modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    var showFollowDialog by remember { mutableStateOf(false) }
+    var showWeChatDialog by remember { mutableStateOf(false) }
 
     Column(modifier = modifier) {
-        BlockerSettingItem(
-            title = "原项目仓库（lihenggui/blocker）",
-            summary = "未修改的官方开源版本",
-            onItemClick = { context.openUrl(ProjectLinks.UPSTREAM) },
-            extraIconPadding = true,
-        )
-        BlockerSettingItem(
-            title = "本项目仓库（含 AI 组件解读）",
-            summary = "本改版的源码与更新",
-            onItemClick = { context.openUrl(ProjectLinks.FORK) },
-            extraIconPadding = true,
-        )
         if (ProjectLinks.PAN.isNotBlank()) {
             BlockerSettingItem(
                 title = "网盘下载最新版",
-                summary = "夸克网盘",
+                summary = "夸克网盘，下载不限速",
                 onItemClick = { context.openUrl(ProjectLinks.PAN) },
                 extraIconPadding = true,
             )
         }
+        if (ProjectLinks.FORK.isNotBlank()) {
+            BlockerSettingItem(
+                title = "本项目仓库（含 AI 组件解读）",
+                summary = "本改版的源码与更新记录",
+                onItemClick = { context.openUrl(ProjectLinks.FORK) },
+                extraIconPadding = true,
+            )
+        }
+        if (ProjectLinks.UPSTREAM.isNotBlank()) {
+            BlockerSettingItem(
+                title = "原项目仓库（lihenggui/blocker）",
+                summary = "未修改的官方开源版本",
+                onItemClick = { context.openUrl(ProjectLinks.UPSTREAM) },
+                extraIconPadding = true,
+            )
+        }
+        if (ProjectLinks.COOLAPK.isNotBlank()) {
+            BlockerSettingItem(
+                title = "酷安关注",
+                summary = "更新动态与问题反馈",
+                onItemClick = { context.openUrl(ProjectLinks.COOLAPK) },
+                extraIconPadding = true,
+            )
+        }
         BlockerSettingItem(
-            title = "关注作者",
-            summary = "酷安 / 公众号",
-            onItemClick = { showFollowDialog = true },
+            title = "公众号关注（${ProjectLinks.WECHAT_NAME}）",
+            summary = "软件推荐与玩机技巧",
+            onItemClick = { showWeChatDialog = true },
             extraIconPadding = true,
         )
     }
 
-    if (showFollowDialog) {
+    if (showWeChatDialog) {
         AlertDialog(
-            onDismissRequest = { showFollowDialog = false },
-            title = { Text("关注作者") },
+            onDismissRequest = { showWeChatDialog = false },
+            title = { Text("关注「${ProjectLinks.WECHAT_NAME}」") },
             text = {
-                Column {
-                    Text(
-                        text = "酷安：获取更新与反馈问题\n公众号：软件推荐与玩机技巧",
-                        modifier = Modifier.padding(bottom = 8.dp),
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.wechat_qr),
+                        contentDescription = "公众号二维码",
+                        modifier = Modifier.width(240.dp),
                     )
-                    if (ProjectLinks.COOLAPK.isNotBlank()) {
-                        HorizontalDivider()
-                        BlockerSettingItem(
-                            title = "酷安关注",
-                            onItemClick = {
-                                context.openUrl(ProjectLinks.COOLAPK)
-                                showFollowDialog = false
-                            },
-                        )
-                    }
-                    if (ProjectLinks.WECHAT_ID.isNotBlank()) {
-                        HorizontalDivider()
-                        BlockerSettingItem(
-                            title = "公众号关注",
-                            summary = "复制「${ProjectLinks.WECHAT_NAME}」后到微信搜索",
-                            onItemClick = {
-                                context.copyText(ProjectLinks.WECHAT_ID)
-                                showFollowDialog = false
-                            },
-                        )
-                    }
-                    if (ProjectLinks.COOLAPK.isBlank() && ProjectLinks.WECHAT_ID.isBlank()) {
-                        Text("尚未配置作者账号，请在 ProjectLinks 中填写后重新编译。")
-                    }
+                    Text(
+                        text = "微信扫一扫，或截图后在微信里识别二维码",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showFollowDialog = false }) {
+                TextButton(onClick = { showWeChatDialog = false }) {
                     Text("关闭")
                 }
             },
@@ -155,10 +159,4 @@ private fun Context.openUrl(url: String) {
     } catch (_: ActivityNotFoundException) {
         Toast.makeText(this, "没有可打开该链接的应用", Toast.LENGTH_SHORT).show()
     }
-}
-
-private fun Context.copyText(text: String) {
-    val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
-    clipboard.setPrimaryClip(ClipData.newPlainText("wechat", text))
-    Toast.makeText(this, "已复制「$text」，请到微信搜索关注", Toast.LENGTH_LONG).show()
 }
