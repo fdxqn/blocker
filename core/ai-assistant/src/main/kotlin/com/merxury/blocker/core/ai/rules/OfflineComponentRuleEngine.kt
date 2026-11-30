@@ -27,7 +27,19 @@ class OfflineComponentRuleEngine @Inject constructor() {
     private val json = Json { ignoreUnknownKeys = true }
     private val customRules = mutableListOf<OfflineRuleItem>()
 
-    private val builtInRules: List<OfflineRuleItem> = listOf(
+    /** 目录里的每个前缀都展开成一条规则，界面文案与分组共用同一份来源。 */
+    private val catalogRules: List<OfflineRuleItem> = SdkCatalog.entries.flatMap { entry ->
+        entry.prefixes.map { prefix ->
+            OfflineRuleItem(
+                keyword = prefix,
+                purposeShort = entry.purpose,
+                disableImpactShort = entry.impact,
+                level = entry.level,
+            )
+        }
+    }
+
+    private val builtInRules: List<OfflineRuleItem> = catalogRules + listOf(
         // 广告 SDK
         OfflineRuleItem("com.bytedance.sdk.openadsdk", "穿山甲开屏与信息流广告组件", "减少广告弹出，不影响核心功能", AdviceLevel.SUGGEST_DISABLE),
         OfflineRuleItem("com.qq.e.ads", "腾讯优量汇广告加载组件", "减少开屏和横幅广告，不影响主功能", AdviceLevel.SUGGEST_DISABLE),

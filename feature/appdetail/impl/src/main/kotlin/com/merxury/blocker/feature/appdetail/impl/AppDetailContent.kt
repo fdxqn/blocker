@@ -110,6 +110,8 @@ internal fun AppDetailContent(
     onSaveConfig: (AiProviderConfig) -> Unit = {},
     onFetchModels: (AiProviderConfig) -> Unit = {},
     progressFlow: StateFlow<AnalyzeProgress>? = null,
+    onDisableComponents: (List<ComponentId>) -> Unit = {},
+    onEnableComponents: (List<ComponentId>) -> Unit = {},
     modifier: Modifier = Modifier,
     showBackButton: Boolean = true,
     searchQuery: String? = null,
@@ -162,6 +164,8 @@ internal fun AppDetailContent(
                     onSaveConfig = onSaveConfig,
                     onFetchModels = onFetchModels,
                     progressFlow = progressFlow,
+                    onDisableComponents = onDisableComponents,
+                    onEnableComponents = onEnableComponents,
                     modifier = contentModifier,
                 )
             }
@@ -232,6 +236,8 @@ private fun AppDetailTabContent(
     onSaveConfig: (AiProviderConfig) -> Unit = {},
     onFetchModels: (AiProviderConfig) -> Unit = {},
     progressFlow: StateFlow<AnalyzeProgress>? = null,
+    onDisableComponents: (List<ComponentId>) -> Unit = {},
+    onEnableComponents: (List<ComponentId>) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val tabState = list.tabs
@@ -292,6 +298,8 @@ private fun AppDetailTabContent(
                         onSaveConfig = onSaveConfig,
                         onFetchModels = onFetchModels,
                         progressFlow = progressFlow,
+                        onDisableComponents = onDisableComponents,
+                        onEnableComponents = onEnableComponents,
                         inFlight = inFlight,
                         isRefreshing = list.isRefreshing,
                         actions = rowActions,

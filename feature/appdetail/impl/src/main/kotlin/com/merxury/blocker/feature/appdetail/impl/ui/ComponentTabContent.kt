@@ -19,6 +19,7 @@ package com.merxury.blocker.feature.appdetail.impl.ui
 import androidx.compose.foundation.gestures.Orientation.Vertical
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -34,7 +35,10 @@ import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.pullrefresh.PullRefreshIndicator
 import androidx.compose.material.pullrefresh.pullRefresh
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -48,6 +52,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.merxury.blocker.core.ai.model.AiProviderConfig
+import com.merxury.blocker.core.ai.rules.SdkComponent
+import com.merxury.blocker.core.ai.rules.SdkGrouping
 import com.merxury.blocker.core.ai.ui.ComponentAdviceBanner
 import com.merxury.blocker.core.ai.ui.OneClickAnalyzeBar
 import com.merxury.blocker.core.designsystem.component.scrollbar.DraggableScrollbar
@@ -68,7 +74,7 @@ import kotlinx.coroutines.flow.StateFlow
  * When the offline rules do not explain every row, the bar on top offers to send the rest to the
  * configured model; the settings of that model open from the same bar.
  */
-@OptIn(ExperimentalMaterialApi::class)
+@OptIn(ExperimentalMaterialApi::class, ExperimentalMaterial3Api::class)
 @Composable
 internal fun ComponentTabContent(
     rows: List<ComponentRow>,
@@ -83,9 +89,16 @@ internal fun ComponentTabContent(
     onSaveConfig: (AiProviderConfig) -> Unit = {},
     onFetchModels: (AiProviderConfig) -> Unit = {},
     progressFlow: StateFlow<AnalyzeProgress>? = null,
+    onDisableComponents: (List<ComponentId>) -> Unit = {},
+    onEnableComponents: (List<ComponentId>) -> Unit = {},
     onRefresh: () -> Unit = {},
 ) {
     var showAiSettings by rememberSaveable { mutableStateOf(false) }
+    var showSdkSheet by rememberSaveable { mutableStateOf(false) }
+    val sdkGroups = remember(rows) {
+        SdkGrouping.group(rows.map { SdkComponent(it.id.className, it.enabled) })
+    }
+    val packageName = rows.firstOrNull()?.id?.packageName.orEmpty()
     val refreshState = rememberPullRefreshState(refreshing = isRefreshing, onRefresh = onRefresh)
     val advice = adviceState.advice
     val unknownCount = remember(rows, advice) { rows.count { it.id.className !in advice } }
@@ -99,6 +112,24 @@ internal fun ComponentTabContent(
                 onAnalyze = onAnalyze,
                 onOpenSettings = { showAiSettings = true },
             )
+        }
+        if (sdkGroups.isNotEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "已识别 ${sdkGroups.size} 组第三方 SDK",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = { showSdkSheet = true }) {
+                    Text("批量处理")
+                }
+            }
         }
         adviceState.message?.let { message ->
             Text(
@@ -128,6 +159,20 @@ internal fun ComponentTabContent(
                 state = refreshState,
                 modifier = Modifier.align(Alignment.TopCenter),
                 scale = true,
+            )
+        }
+    }
+
+    if (showSdkSheet) {
+        ModalBottomSheet(onDismissRequest = { showSdkSheet = false }) {
+            SdkBatchSheetContent(
+                groups = sdkGroups,
+                onDisable = { names ->
+                    onDisableComponents(names.map { ComponentId(packageName, it) })
+                },
+                onEnable = { names ->
+                    onEnableComponents(names.map { ComponentId(packageName, it) })
+                },
             )
         }
     }

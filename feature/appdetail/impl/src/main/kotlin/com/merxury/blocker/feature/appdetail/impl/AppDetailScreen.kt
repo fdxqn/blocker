@@ -146,6 +146,8 @@ fun AppDetailScreen(
         onSaveConfig = adviceViewModel::saveConfig,
         onFetchModels = adviceViewModel::fetchModels,
         progressFlow = adviceViewModel.progress,
+        onDisableComponents = { components -> controlViewModel.blockAll(components) },
+        onEnableComponents = { components -> controlViewModel.enableAll(components) },
         searchQuery = searchQuery,
         modifier = modifier,
         showBackButton = showBackButton,
