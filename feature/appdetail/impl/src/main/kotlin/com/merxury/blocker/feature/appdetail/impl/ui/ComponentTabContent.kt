@@ -152,6 +152,7 @@ private fun ComponentRows(
     Box(Modifier.fillMaxSize()) {
         LazyColumn(modifier = Modifier.testTag("component:list"), state = listState) {
             items(items = rows, key = { it.id.className }) { row ->
+                val componentAdvice = adviceState.advice[row.id.className]
                 Column {
                     ComponentRowItem(
                         row = row,
@@ -159,14 +160,14 @@ private fun ComponentRows(
                         actions = actions,
                         isSelectionMode = isSelectionMode,
                         isSelected = row.id in selected,
+                        advicePurpose = componentAdvice?.purposeShort,
                     )
-                    adviceState.advice[row.id.className]?.let { componentAdvice ->
+                    componentAdvice?.let {
                         ComponentAdviceBanner(
-                            advice = componentAdvice,
+                            advice = it,
                             modifier = Modifier.padding(horizontal = 16.dp),
-                            // The row already shows its own description when the app provides one;
-                            // repeating the purpose under it would say the same thing twice.
-                            showPurpose = row.description.isNullOrBlank(),
+                            // The purpose already took the description slot of the row above.
+                            showPurpose = false,
                         )
                     }
                 }

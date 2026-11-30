@@ -38,6 +38,9 @@ class ComponentRowActions(
 /**
  * One component: its names and description and a switch that shows whether it can run. While its
  * change is in flight the switch ignores taps; it moves once the system shows the change.
+ *
+ * [advicePurpose], when present, takes the place of the description the app itself reports: one
+ * line explaining the component reads better than two competing ones.
  */
 @Composable
 internal fun ComponentRowItem(
@@ -47,11 +50,12 @@ internal fun ComponentRowItem(
     modifier: Modifier = Modifier,
     isSelectionMode: Boolean = false,
     isSelected: Boolean = false,
+    advicePurpose: String? = null,
 ) {
     ComponentListItem(
         simpleName = row.id.simpleName,
         name = row.id.className,
-        description = row.description,
+        description = advicePurpose ?: row.description,
         enabled = row.enabled,
         type = row.type,
         isServiceRunning = row.isRunning,
