@@ -75,6 +75,7 @@ import com.merxury.blocker.feature.appdetail.impl.ui.ComponentRowActions
 import com.merxury.blocker.core.ai.model.AiProviderConfig
 import com.merxury.blocker.core.ai.rules.SdkComponent
 import com.merxury.blocker.core.ai.rules.SdkGrouping
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import com.merxury.blocker.feature.appdetail.impl.ui.ComponentTabContent
 import com.merxury.blocker.feature.appdetail.impl.ui.SdkBatchSheetContent
@@ -108,6 +109,7 @@ class AppDetailActions(
  * The detail screen of one app for one user, drawn from the three view models' states: the
  * header, the component lists, and the changes in flight.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AppDetailContent(
     header: AppHeaderUiState,
@@ -288,8 +290,9 @@ private fun AppDetailTabContent(
     onSaveConfig: (AiProviderConfig) -> Unit = {},
     onFetchModels: (AiProviderConfig) -> Unit = {},
     progressFlow: StateFlow<AnalyzeProgress>? = null,
-    onDisableComponents: (List<ComponentId>) -> Unit = {},
-    onEnableComponents: (List<ComponentId>) -> Unit = {},
+    sdkGroupCount: Int = 0,
+    sdkEnabledCount: Int = 0,
+    onShowSdkAdvice: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val tabState = list.tabs
