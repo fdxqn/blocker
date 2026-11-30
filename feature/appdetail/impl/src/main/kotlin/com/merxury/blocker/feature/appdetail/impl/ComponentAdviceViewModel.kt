@@ -18,37 +18,51 @@ package com.merxury.blocker.feature.appdetail.impl
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.merxury.blocker.core.ai.config.AiProviderConfigStore
+import com.merxury.blocker.core.ai.model.AiProviderConfig
 import com.merxury.blocker.core.ai.model.ComponentAdvice
 import com.merxury.blocker.core.ai.model.ComponentBriefInput
 import com.merxury.blocker.core.ai.repository.ComponentAdviceRepository
 import com.merxury.blocker.core.ui.component.ComponentRow
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+/** Everything the component lists draw for the AI advice, in one value. */
+data class AdviceUiState(
+    val advice: Map<String, ComponentAdvice> = emptyMap(),
+    val config: AiProviderConfig = AiProviderConfig(),
+    val isAnalyzing: Boolean = false,
+    val message: String? = null,
+)
 
 /**
  * The short Chinese explanation shown under each component row.
  *
  * The offline rule engine fills the local cache the first time an app's components are known, so the
- * banners are there without any network call; the cache is observed afterwards.
+ * banners are there without any network call. The online analysis is only started by the user, and
+ * only covers the components the offline rules did not match.
  */
 @HiltViewModel
 class ComponentAdviceViewModel @Inject constructor(
     private val repository: ComponentAdviceRepository,
+    private val configStore: AiProviderConfigStore,
 ) : ViewModel() {
 
-    private val _advice = MutableStateFlow<Map<String, ComponentAdvice>>(emptyMap())
-
-    /** The advice of the app on screen, keyed by component class name. */
-    val advice: StateFlow<Map<String, ComponentAdvice>> = _advice.asStateFlow()
+    private val _uiState = MutableStateFlow(AdviceUiState(config = configStore.load()))
+    val uiState: StateFlow<AdviceUiState> = _uiState.asStateFlow()
 
     private var observedPackageName: String? = null
     private var offlinePopulatedFor: String? = null
     private var observeJob: Job? = null
+    private var messageJob: Job? = null
+    private var pendingInputs: List<ComponentBriefInput> = emptyList()
 
     /**
      * Called whenever the component lists of [packageName] are loaded. Switches the observed app on
@@ -61,12 +75,55 @@ class ComponentAdviceViewModel @Inject constructor(
     ) {
         if (packageName.isBlank()) return
         observe(packageName)
+        val inputs = components.allRows().map { it.toBriefInput(appName, packageName) }
+        if (inputs.isEmpty()) return
+        pendingInputs = inputs
         if (offlinePopulatedFor == packageName) return
-        val rows = components.allRows()
-        if (rows.isEmpty()) return
         offlinePopulatedFor = packageName
         viewModelScope.launch {
-            repository.populateOfflineRules(rows.map { it.toBriefInput(appName, packageName) })
+            repository.populateOfflineRules(inputs)
+        }
+    }
+
+    fun saveConfig(config: AiProviderConfig) {
+        configStore.save(config)
+        _uiState.update { it.copy(config = config) }
+    }
+
+    /**
+     * Runs the offline rules again and sends whatever is still unknown to the configured model, in
+     * batches. Capped so one tap cannot turn into hundreds of requests.
+     */
+    fun analyze() {
+        val state = _uiState.value
+        if (state.isAnalyzing) return
+        if (!state.config.isReady()) {
+            showMessage("请先填写接口地址与 API Key")
+            return
+        }
+        val inputs = pendingInputs.take(MAX_COMPONENTS_PER_RUN)
+        if (inputs.isEmpty()) {
+            showMessage("当前没有可解析的组件")
+            return
+        }
+        _uiState.update { it.copy(isAnalyzing = true) }
+        viewModelScope.launch {
+            val result = repository.analyzeUnknownWithAi(inputs, state.config)
+            _uiState.update { it.copy(isAnalyzing = false) }
+            result.fold(
+                onSuccess = { report ->
+                    showMessage(
+                        if (report.aiAnalyzedCount == 0) {
+                            "离线规则已覆盖，无需调用模型"
+                        } else {
+                            "已解析 ${report.aiAnalyzedCount} 个组件"
+                        },
+                    )
+                },
+                onFailure = { error ->
+                    showMessage(error.message ?: "解析失败，请检查模型配置")
+                },
+            )
         }
     }
 
@@ -75,8 +132,25 @@ class ComponentAdviceViewModel @Inject constructor(
         observedPackageName = packageName
         observeJob?.cancel()
         observeJob = viewModelScope.launch {
-            repository.observeAppAdvice(packageName).collect { _advice.value = it }
+            repository.observeAppAdvice(packageName).collect { advice ->
+                _uiState.update { it.copy(advice = advice) }
+            }
         }
+    }
+
+    private fun showMessage(text: String) {
+        messageJob?.cancel()
+        _uiState.update { it.copy(message = text) }
+        messageJob = viewModelScope.launch {
+            delay(MESSAGE_DURATION_MS)
+            _uiState.update { it.copy(message = null) }
+        }
+    }
+
+    companion object {
+        /** One tap covers at most this many components, so the token cost stays predictable. */
+        const val MAX_COMPONENTS_PER_RUN = 60
+        private const val MESSAGE_DURATION_MS = 4_000L
     }
 }
 

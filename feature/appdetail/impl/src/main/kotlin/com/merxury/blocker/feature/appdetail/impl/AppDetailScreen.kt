@@ -86,7 +86,7 @@ fun AppDetailScreen(
 ) {
     val header by headerViewModel.uiState.collectAsStateWithLifecycle()
     val list by listViewModel.uiState.collectAsStateWithLifecycle()
-    val advice by adviceViewModel.advice.collectAsStateWithLifecycle()
+    val adviceState by adviceViewModel.uiState.collectAsStateWithLifecycle()
     val loadedComponents = list.components as? ComponentsUiState.Loaded
     val loadedApp = header.app
     LaunchedEffect(loadedComponents?.components, loadedApp?.packageName) {
@@ -141,7 +141,9 @@ fun AppDetailScreen(
         header = header,
         list = list,
         control = control,
-        advice = advice,
+        adviceState = adviceState,
+        onAnalyze = adviceViewModel::analyze,
+        onSaveConfig = adviceViewModel::saveConfig,
         searchQuery = searchQuery,
         modifier = modifier,
         showBackButton = showBackButton,

@@ -55,6 +55,7 @@ data class ComponentBriefInput(
  * 通用 OpenAI 兼容模型配置。
  * 用户可配置 DeepSeek、通义千问、智谱 GLM、Gemini 兼容端点或本地 Ollama。
  */
+@Serializable
 data class AiProviderConfig(
     val baseUrl: String = "https://api.openai.com/v1",
     val apiKey: String = "",

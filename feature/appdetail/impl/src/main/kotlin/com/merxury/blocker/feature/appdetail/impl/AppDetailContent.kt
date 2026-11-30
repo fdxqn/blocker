@@ -69,7 +69,7 @@ import com.merxury.blocker.feature.appdetail.impl.sdk.SdkContent
 import com.merxury.blocker.feature.appdetail.impl.summary.SummaryContent
 import com.merxury.blocker.feature.appdetail.impl.ui.AppDetailTopBar
 import com.merxury.blocker.feature.appdetail.impl.ui.ComponentRowActions
-import com.merxury.blocker.core.ai.model.ComponentAdvice
+import com.merxury.blocker.core.ai.model.AiProviderConfig
 import com.merxury.blocker.feature.appdetail.impl.ui.ComponentTabContent
 import com.merxury.blocker.feature.appdetail.impl.ui.TopBarActions
 import com.merxury.blocker.feature.appdetail.impl.ui.text
@@ -104,7 +104,9 @@ internal fun AppDetailContent(
     header: AppHeaderUiState,
     list: ComponentListUiState,
     control: ControlUiState,
-    advice: Map<String, ComponentAdvice> = emptyMap(),
+    adviceState: AdviceUiState = AdviceUiState(),
+    onAnalyze: () -> Unit = {},
+    onSaveConfig: (AiProviderConfig) -> Unit = {},
     modifier: Modifier = Modifier,
     showBackButton: Boolean = true,
     searchQuery: String? = null,
@@ -152,7 +154,9 @@ internal fun AppDetailContent(
                     batchRunning = !control.batchActionsEnabled,
                     rowActions = rowActions,
                     actions = actions,
-                    advice = advice,
+                    adviceState = adviceState,
+                    onAnalyze = onAnalyze,
+                    onSaveConfig = onSaveConfig,
                     modifier = contentModifier,
                 )
             }
@@ -218,7 +222,9 @@ private fun AppDetailTabContent(
     batchRunning: Boolean,
     rowActions: ComponentRowActions,
     actions: AppDetailActions,
-    advice: Map<String, ComponentAdvice> = emptyMap(),
+    adviceState: AdviceUiState = AdviceUiState(),
+    onAnalyze: () -> Unit = {},
+    onSaveConfig: (AiProviderConfig) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val tabState = list.tabs
@@ -274,7 +280,9 @@ private fun AppDetailTabContent(
 
                     is ComponentsUiState.Loaded -> ComponentTabContent(
                         rows = components.components.of(tab),
-                        advice = advice,
+                        adviceState = adviceState,
+                        onAnalyze = onAnalyze,
+                        onSaveConfig = onSaveConfig,
                         inFlight = inFlight,
                         isRefreshing = list.isRefreshing,
                         actions = rowActions,

@@ -41,6 +41,7 @@ import com.merxury.blocker.core.ai.model.ComponentAdvice
 fun ComponentAdviceBanner(
     advice: ComponentAdvice,
     modifier: Modifier = Modifier,
+    showPurpose: Boolean = true,
 ) {
     val (badgeBg, badgeFg) = when (advice.level) {
         AdviceLevel.SUGGEST_DISABLE -> Color(0xFFE6F4EA) to Color(0xFF137333)
@@ -69,14 +70,18 @@ fun ComponentAdviceBanner(
                         .background(badgeBg, RoundedCornerShape(6.dp))
                         .padding(horizontal = 6.dp, vertical = 2.dp),
                 )
-                Text(
-                    text = "作用：${advice.purposeShort}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
+                if (showPurpose) {
+                    Text(
+                        text = "作用：${advice.purposeShort}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                } else {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
                 Text(
                     text = advice.source.labelZh,
                     style = MaterialTheme.typography.labelSmall,

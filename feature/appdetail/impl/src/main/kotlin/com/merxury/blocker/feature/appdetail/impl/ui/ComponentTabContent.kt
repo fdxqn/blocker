@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
@@ -33,13 +34,20 @@ import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.pullrefresh.PullRefreshIndicator
 import androidx.compose.material.pullrefresh.pullRefresh
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import com.merxury.blocker.core.ai.model.ComponentAdvice
+import com.merxury.blocker.core.ai.model.AiProviderConfig
 import com.merxury.blocker.core.ai.ui.ComponentAdviceBanner
+import com.merxury.blocker.core.ai.ui.OneClickAnalyzeBar
 import com.merxury.blocker.core.designsystem.component.scrollbar.DraggableScrollbar
 import com.merxury.blocker.core.designsystem.component.scrollbar.rememberDraggableScroller
 import com.merxury.blocker.core.designsystem.component.scrollbar.scrollbarState
@@ -47,10 +55,14 @@ import com.merxury.blocker.core.model.component.ComponentId
 import com.merxury.blocker.core.ui.TrackScrollJank
 import com.merxury.blocker.core.ui.component.ComponentRow
 import com.merxury.blocker.core.ui.component.NoComponentScreen
+import com.merxury.blocker.feature.appdetail.impl.AdviceUiState
 
 /**
  * The rows of one component tab. Pulling down refreshes the app; the rows shown meanwhile are the
  * cached ones.
+ *
+ * When the offline rules do not explain every row, the bar on top offers to send the rest to the
+ * configured model; the settings of that model open from the same bar.
  */
 @OptIn(ExperimentalMaterialApi::class)
 @Composable
@@ -62,28 +74,64 @@ internal fun ComponentTabContent(
     modifier: Modifier = Modifier,
     isSelectionMode: Boolean = false,
     selected: Set<ComponentId> = emptySet(),
-    advice: Map<String, ComponentAdvice> = emptyMap(),
+    adviceState: AdviceUiState = AdviceUiState(),
+    onAnalyze: () -> Unit = {},
+    onSaveConfig: (AiProviderConfig) -> Unit = {},
     onRefresh: () -> Unit = {},
 ) {
+    var showAiSettings by rememberSaveable { mutableStateOf(false) }
     val refreshState = rememberPullRefreshState(refreshing = isRefreshing, onRefresh = onRefresh)
-    Box(modifier = modifier.fillMaxSize().pullRefresh(refreshState)) {
-        if (rows.isEmpty()) {
-            NoComponentScreen()
-        } else {
-            ComponentRows(
-                rows = rows,
-                inFlight = inFlight,
-                actions = actions,
-                isSelectionMode = isSelectionMode,
-                selected = selected,
-                advice = advice,
+    val unknownCount = rows.count { it.id.className !in adviceState.advice }
+
+    Column(modifier = modifier.fillMaxSize()) {
+        if (unknownCount > 0 || adviceState.isAnalyzing) {
+            OneClickAnalyzeBar(
+                unknownCount = unknownCount,
+                isAnalyzing = adviceState.isAnalyzing,
+                onAnalyzeClick = onAnalyze,
+                onOpenAiSettings = { showAiSettings = true },
             )
         }
-        PullRefreshIndicator(
-            refreshing = isRefreshing,
-            state = refreshState,
-            modifier = Modifier.align(Alignment.TopCenter),
-            scale = true,
+        adviceState.message?.let { message ->
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 4.dp),
+            )
+        }
+        Box(modifier = Modifier.weight(1f).fillMaxWidth().pullRefresh(refreshState)) {
+            if (rows.isEmpty()) {
+                NoComponentScreen()
+            } else {
+                ComponentRows(
+                    rows = rows,
+                    inFlight = inFlight,
+                    actions = actions,
+                    isSelectionMode = isSelectionMode,
+                    selected = selected,
+                    adviceState = adviceState,
+                )
+            }
+            PullRefreshIndicator(
+                refreshing = isRefreshing,
+                state = refreshState,
+                modifier = Modifier.align(Alignment.TopCenter),
+                scale = true,
+            )
+        }
+    }
+
+    if (showAiSettings) {
+        AiProviderConfigDialog(
+            initial = adviceState.config,
+            onDismiss = { showAiSettings = false },
+            onSave = { config ->
+                onSaveConfig(config)
+                showAiSettings = false
+            },
         )
     }
 }
@@ -95,7 +143,7 @@ private fun ComponentRows(
     actions: ComponentRowActions,
     isSelectionMode: Boolean,
     selected: Set<ComponentId>,
-    advice: Map<String, ComponentAdvice>,
+    adviceState: AdviceUiState,
 ) {
     val listState = rememberLazyListState()
     val itemCount = rows.size
@@ -112,10 +160,13 @@ private fun ComponentRows(
                         isSelectionMode = isSelectionMode,
                         isSelected = row.id in selected,
                     )
-                    advice[row.id.className]?.let { componentAdvice ->
+                    adviceState.advice[row.id.className]?.let { componentAdvice ->
                         ComponentAdviceBanner(
                             advice = componentAdvice,
                             modifier = Modifier.padding(horizontal = 16.dp),
+                            // The row already shows its own description when the app provides one;
+                            // repeating the purpose under it would say the same thing twice.
+                            showPurpose = row.description.isNullOrBlank(),
                         )
                     }
                 }
