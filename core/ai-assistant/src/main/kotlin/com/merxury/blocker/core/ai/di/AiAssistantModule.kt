@@ -11,7 +11,6 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import okhttp3.OkHttpClient
 import javax.inject.Singleton
 
 @Module
@@ -39,8 +38,4 @@ object AiAssistantModule {
     @Provides
     fun provideCrashGuardDao(db: AiAssistantDatabase): CrashGuardDao =
         db.crashGuardDao()
-
-    @Provides
-    @Singleton
-    fun provideAiOkHttpClient(): OkHttpClient = OkHttpClient.Builder().build()
 }
