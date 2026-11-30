@@ -39,7 +39,8 @@ android {
             commandLine("git", "rev-list", "--count", "HEAD")
         }.standardOutput.asText.get().trim()
         versionCode = gitCommitCount.toIntOrNull() ?: 1
-        versionName = "2.0.$gitCommitCount" // X.Y.Z; X = Major, Y = minor, Z = version code
+        // 自定义版本号：上游的 2.0.<提交数> 后面接本次发布的构建号 261130
+        versionName = "2.0.$gitCommitCount-261130"
 
         // Custom test runner to set up Hilt dependency graph
         testInstrumentationRunner = "com.merxury.blocker.core.testing.BlockerTestRunner"
