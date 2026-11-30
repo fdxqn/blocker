@@ -48,6 +48,7 @@ import coil3.request.allowHardware
 import coil3.toBitmap
 import com.materialkolor.ktx.themeColorOrNull
 import com.merxury.blocker.core.designsystem.theme.IconThemingState
+import com.merxury.blocker.core.model.component.ComponentId
 import com.merxury.blocker.core.rule.entity.resultMessage
 import com.merxury.blocker.core.ui.TrackScreenViewEvent
 import com.merxury.blocker.core.ui.coil.ApkIcon
