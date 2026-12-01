@@ -28,7 +28,6 @@ import androidx.compose.ui.platform.LocalView
 import androidx.metrics.performance.PerformanceMetricsState
 import androidx.metrics.performance.PerformanceMetricsState.Holder
 import com.merxury.blocker.core.data.util.PermissionMonitor
-import com.merxury.blocker.core.model.privileged.ChannelDiagnostics
 import com.merxury.blocker.core.navigation.NavigationState
 import com.merxury.blocker.core.navigation.rememberNavigationState
 import com.merxury.blocker.feature.applist.api.navigation.AppListNavKey
@@ -64,7 +63,7 @@ fun rememberBlockerAppState(
 class BlockerAppState(
     val navigationState: NavigationState,
     coroutineScope: CoroutineScope,
-    permissionMonitor: PermissionMonitor,
+    private val permissionMonitor: PermissionMonitor,
 ) {
     val currentPermission = permissionMonitor.permissionStatus
         .stateIn(
@@ -81,13 +80,17 @@ class BlockerAppState(
             initialValue = null,
         )
 
-    /** 两条特权通道的实测结果与诊断日志，供「权限诊断」对话框展示。 */
-    val accessDiagnostics = permissionMonitor.accessDiagnostics
+    /** 最近一次底层连接抛错的简短摘要。 */
+    val lastErrorDetail = permissionMonitor.lastErrorDetail
         .stateIn(
             scope = coroutineScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = ChannelDiagnostics.EMPTY,
+            initialValue = null,
         )
+
+    fun retryPermission() {
+        permissionMonitor.retryConnect()
+    }
 }
 
 /**

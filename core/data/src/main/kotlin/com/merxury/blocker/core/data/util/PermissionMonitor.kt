@@ -36,7 +36,14 @@ interface PermissionMonitor {
     val unavailableReason: Flow<UnavailableReason?>
         get() = flowOf(null)
 
-    /** 两条特权通道的实测结果。测试用的假实现返回空快照。 */
+    /** 最近一次连接特权通道失败的简要错误信息，便于用户和开发者定位 Root 失败原因。 */
+    val lastErrorDetail: Flow<String?>
+        get() = flowOf(null)
+
+    /** 主动重新尝试连接特权通道（例如切回前台或用户点击重试时调用）。 */
+    fun retryConnect() = Unit
+
+    /** 两条特权通道的实测结果与诊断日志，测试用的假实现返回空快照。 */
     val accessDiagnostics: Flow<ChannelDiagnostics>
         get() = flowOf(ChannelDiagnostics.EMPTY)
 }

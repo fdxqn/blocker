@@ -71,7 +71,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.accessibilityservice"
-                android:resource="@xml/runtime_learning_accessibility_config" />
+                android:resource="@xml/core_ai_assistant_runtime_learning_accessibility_config" />
         </service>
     </application>
 

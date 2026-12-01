@@ -23,13 +23,9 @@
     <string name="no_permission_hint">Unable to obtain permission, the application may not function properly.</string>
     <string name="shell_permission_hint">Granted shell permission. Controlling components may not function properly.</string>
     <string name="close">Close</string>
-    <string name="permission_denied_hint">Root or Shizuku permission was denied. Grant it in Magisk, KernelSU or Shizuku, then reopen Blocker.</string>
+    <string name="retry">Retry</string>
+    <string name="permission_denied_hint">Root or Shizuku permission was denied. In Magisk, KernelSU, APatch or Shizuku, grant superuser to this package (disable module unmount in KernelSU/APatch) and return.</string>
     <string name="permission_not_running_hint">No Shizuku or Sui service is running. Start Shizuku, or switch the controller to IFW / PM in settings.</string>
     <string name="permission_unsupported_hint">The running Shizuku is too old. Please update it.</string>
     <string name="permission_timeout_hint">The permission request timed out. Check the prompt and try again.</string>
-    <string name="permission_hint_with_states">No system access yet. Root(su): %1$s; Shizuku/Sui: %2$s. Tap Diagnose for details.</string>
-    <string name="diagnose">Diagnose</string>
-    <string name="permission_diagnosis_title">Permission diagnosis</string>
-    <string name="copy_diagnosis">Copy log</string>
-    <string name="diagnosis_copied">Copied</string>
 </resources>

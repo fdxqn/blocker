@@ -68,7 +68,7 @@ object ProjectLinks {
     /** 作者酷安主页。 */
     const val COOLAPK = "https://www.coolapk.com/u/1721862"
 
-    /** 公众号名称，二维码在 drawable-nodpi/wechat_qr.png。 */
+    /** 公众号名称，二维码在 drawable-nodpi/feature_settings_impl_wechat_qr.png。 */
     const val WECHAT_NAME = "有效玩机"
 }
 
@@ -141,7 +141,7 @@ fun AboutAndSupportSection(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Image(
-                        painter = painterResource(R.drawable.wechat_qr),
+                        painter = painterResource(R.drawable.feature_settings_impl_wechat_qr),
                         contentDescription = "公众号二维码",
                         modifier = Modifier.width(240.dp),
                     )

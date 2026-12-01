@@ -30,7 +30,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.map
@@ -56,14 +59,22 @@ class AppPermissionMonitor @Inject constructor(
     @ApplicationScope appScope: CoroutineScope,
 ) : PermissionMonitor {
 
+    private val retryTrigger = MutableStateFlow(0L)
+    private val _lastErrorDetail = MutableStateFlow<String?>(null)
+
+    override val lastErrorDetail: Flow<String?> = _lastErrorDetail.asStateFlow()
+
     @OptIn(ExperimentalCoroutinesApi::class)
-    override val permissionStatus: Flow<PermissionStatus> = userDataRepository.userData
-        .map { it.controllerType }
-        .distinctUntilChanged()
+    override val permissionStatus: Flow<PermissionStatus> = combine(
+        userDataRepository.userData.map { it.controllerType }.distinctUntilChanged(),
+        retryTrigger,
+    ) { type, _ -> type }
         .transformLatest { type ->
-            if (type == SHIZUKU) {
-                // Waiting without a bound used to leave this flow suspended forever when Shizuku
-                // was not running, so no later state change could ever reach the UI.
+            var state = connectSafely()
+            while (type == SHIZUKU && state == ChannelState.Unavailable(UnavailableReason.NOT_RUNNING)) {
+                emit(PermissionStatus.NO_PERMISSION)
+                // Bounded: an absent Shizuku/Sui must not leave this flow suspended forever, or
+                // no later state change can ever reach the UI.
                 try {
                     withTimeoutOrNull(BINDER_WAIT) { shizukuInitializer.awaitBinder() }
                 } catch (e: CancellationException) {
@@ -71,14 +82,37 @@ class AppPermissionMonitor @Inject constructor(
                 } catch (e: Exception) {
                     Timber.w(e, "Waiting for the Shizuku/Sui binder failed")
                 }
+                state = connectSafely()
             }
-            // requestAccess never throws for a broken third-party root channel, and the active
-            // channel probes the other transport itself when the chosen one is unavailable.
-            emit(channel.requestAccess().toPermissionStatus())
             emitAll(channel.state.map { it.toPermissionStatus() })
         }
         .distinctUntilChanged()
         .shareIn(appScope, SharingStarted.Lazily, replay = 1)
+
+    override fun retryConnect() {
+        retryTrigger.value += 1
+    }
+
+    /**
+     * 连接特权通道时不把异常放出去，同时记录完整日志并暴露简短错误摘要，
+     * 避免第三方 Root 方案（如 Sui / KernelSU / APatch）异常时闪退或无从排查。
+     */
+    private suspend fun connectSafely(): ChannelState = try {
+        _lastErrorDetail.value = null
+        channel.requestAccess().also { result ->
+            if (result is ChannelState.Ready) {
+                _lastErrorDetail.value = null
+            }
+        }
+    } catch (error: Throwable) {
+        Timber.e(error, "Failed to connect privileged channel")
+        val detail = listOfNotNull(
+            error::class.simpleName,
+            error.message?.takeIf { it.isNotBlank() }?.take(120),
+        ).joinToString(": ")
+        _lastErrorDetail.value = detail.ifBlank { null }
+        ChannelState.Unavailable(UnavailableReason.FAILED)
+    }
 
     /** 把通道状态里的失败原因透出来，界面据此给出可执行的提示。 */
     override val unavailableReason: Flow<UnavailableReason?> = channel.state
@@ -86,7 +120,7 @@ class AppPermissionMonitor @Inject constructor(
         .distinctUntilChanged()
         .shareIn(appScope, SharingStarted.Lazily, replay = 1)
 
-    /** 两条特权通道的实测结果，供「权限诊断」对话框展示。 */
+    /** 两条特权通道的实测结果与诊断日志，设置页「权限诊断」用它一键复制排查信息。 */
     override val accessDiagnostics: Flow<ChannelDiagnostics> = channel.diagnostics
 
     private fun ChannelState.toPermissionStatus(): PermissionStatus = when (this) {

@@ -22,13 +22,9 @@
     <string name="no_permission_hint">无法获取权限，应用可能无法正常工作。</string>
     <string name="shell_permission_hint">已授予 Shell 权限。应用内组件控制功能可能无法正常工作。</string>
     <string name="close">关闭</string>
-    <string name="permission_denied_hint">Root 或 Shizuku 授权未通过。请在 Magisk、KernelSU 或 Shizuku 中授予本应用权限，然后重新打开 Blocker。</string>
+    <string name="retry">重试</string>
+    <string name="permission_denied_hint">Root 或 Shizuku 授权未通过。请在 Magisk、KernelSU、APatch 或 Shizuku 中手动为下方包名开启超级用户权限（KernelSU/APatch 勿勾选卸载模块），切回本应用即可自动重连。</string>
     <string name="permission_not_running_hint">没有检测到正在运行的 Shizuku 或 Sui。请先启动 Shizuku，或在设置里把控制器改为 IFW / PM。</string>
     <string name="permission_unsupported_hint">当前 Shizuku 版本过低，请更新后再试。</string>
     <string name="permission_timeout_hint">授权请求超时，请查看授权弹窗后重试。</string>
-    <string name="permission_hint_with_states">暂未获取权限：Root(su) %1$s，Shizuku/Sui %2$s。点「诊断」看详情。</string>
-    <string name="diagnose">诊断</string>
-    <string name="permission_diagnosis_title">权限诊断</string>
-    <string name="copy_diagnosis">复制日志</string>
-    <string name="diagnosis_copied">已复制</string>
 </resources>
