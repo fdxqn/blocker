@@ -16,14 +16,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,6 +29,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.merxury.blocker.core.ai.model.AdviceLevel
+import com.merxury.blocker.core.designsystem.component.BlockerButton
+import com.merxury.blocker.core.designsystem.component.BlockerOutlinedButton
+import com.merxury.blocker.core.designsystem.component.BlockerTextButton
 import com.merxury.blocker.core.ai.model.ComponentAdvice
 
 /** 徽章配色预先算好，避免每次重组都构造颜色对象。 */
@@ -169,11 +169,11 @@ fun OneClickAnalyzeBar(
                 }
             }
             Spacer(modifier = Modifier.width(8.dp))
-            OutlinedButton(onClick = onOpenAiSettings) {
+            BlockerOutlinedButton(onClick = onOpenAiSettings) {
                 Text("模型")
             }
             Spacer(modifier = Modifier.width(6.dp))
-            Button(
+            BlockerButton(
                 onClick = onAnalyzeClick,
                 enabled = !isAnalyzing && unknownCount > 0,
             ) {
@@ -212,7 +212,7 @@ fun RestrictedSettingsGuideDialog(
             }
         },
         confirmButton = {
-            Button(
+            BlockerButton(
                 onClick = {
                     val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
                     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -224,7 +224,7 @@ fun RestrictedSettingsGuideDialog(
         },
         dismissButton = {
             Row {
-                TextButton(
+                BlockerTextButton(
                     onClick = {
                         val intent = Intent(
                             Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -236,7 +236,7 @@ fun RestrictedSettingsGuideDialog(
                 ) {
                     Text("打开应用信息")
                 }
-                TextButton(onClick = onDismiss) {
+                BlockerTextButton(onClick = onDismiss) {
                     Text("稍后再说")
                 }
             }

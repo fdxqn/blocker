@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_ai_assistant_accessibility_description">Records only app window switch metadata (package and activity name) without reading screen text, to detect repeated ad popups and app crashes after disabling components.</string>
+</resources>

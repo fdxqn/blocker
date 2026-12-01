@@ -24,11 +24,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.merxury.blocker.core.designsystem.component.BlockerButton
+import com.merxury.blocker.core.designsystem.component.BlockerTextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -111,7 +111,7 @@ fun SmartSuggestSheetContent(
             )
         }
 
-        Button(
+        BlockerButton(
             onClick = { onApply(plan.flatMap { it.classNames }) },
             enabled = count > 0,
             modifier = Modifier
@@ -120,7 +120,7 @@ fun SmartSuggestSheetContent(
         ) {
             Text("应用建议")
         }
-        TextButton(
+        BlockerTextButton(
             onClick = onOpenGroups,
             modifier = Modifier.fillMaxWidth(),
         ) {

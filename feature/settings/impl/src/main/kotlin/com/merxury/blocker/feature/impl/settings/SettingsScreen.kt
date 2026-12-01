@@ -36,7 +36,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -106,7 +105,7 @@ fun SettingsScreen(
     val settingsUiState by viewModel.settingsUiState.collectAsStateWithLifecycle()
     val diagnostics by viewModel.accessDiagnostics.collectAsStateWithLifecycle()
     val events = remember(viewModel) { viewModel.eventFlow.withIndex() }
-    val event by events.collectAsState(initial = null)
+    val event by events.collectAsStateWithLifecycle(initialValue = null)
     val coroutineScope = rememberCoroutineScope()
     val clipboard = LocalClipboardManager.current
     val getMatFileResult = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument(), viewModel::importMyAndroidToolsRules)

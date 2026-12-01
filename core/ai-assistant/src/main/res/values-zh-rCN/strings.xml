@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_ai_assistant_accessibility_description">仅记录应用窗口切换元数据（包名与页面名），不读取屏幕内容，用于识别频繁广告弹窗与禁用组件后的异常崩溃。</string>
+</resources>

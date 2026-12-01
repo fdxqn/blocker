@@ -29,7 +29,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.merxury.blocker.core.designsystem.component.BlockerTextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,7 +71,7 @@ fun SdkBatchSheetContent(
                     .padding(top = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                TextButton(onClick = { onDisable(adGroups.flatMap { it.classNames }) }) {
+                BlockerTextButton(onClick = { onDisable(adGroups.flatMap { it.classNames }) }) {
                     Text("关闭全部广告 SDK")
                 }
             }
@@ -105,11 +105,11 @@ fun SdkBatchSheetContent(
                     }
                     Spacer(Modifier.width(8.dp))
                     if (group.isFullyDisabled) {
-                        TextButton(onClick = { onEnable(group.classNames) }) {
+                        BlockerTextButton(onClick = { onEnable(group.classNames) }) {
                             Text("启用")
                         }
                     } else {
-                        TextButton(onClick = { onDisable(group.classNames) }) {
+                        BlockerTextButton(onClick = { onDisable(group.classNames) }) {
                             Text("关闭")
                         }
                     }

@@ -21,7 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.merxury.blocker.core.designsystem.component.BlockerTextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -77,12 +77,12 @@ fun CrashRecoveryDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onRestore) {
+            BlockerTextButton(onClick = onRestore) {
                 Text("全部恢复")
             }
         },
         dismissButton = {
-            TextButton(onClick = onKeep) {
+            BlockerTextButton(onClick = onKeep) {
                 Text("保留现状")
             }
         },

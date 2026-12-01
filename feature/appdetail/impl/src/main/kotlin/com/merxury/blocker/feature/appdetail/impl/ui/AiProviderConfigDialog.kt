@@ -33,14 +33,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,6 +49,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.merxury.blocker.core.ai.model.AiProviderConfig
+import com.merxury.blocker.core.designsystem.component.BlockerFilterChip
+import com.merxury.blocker.core.designsystem.component.BlockerOutlinedButton
+import com.merxury.blocker.core.designsystem.component.BlockerTextButton
 import com.merxury.blocker.core.ai.model.ProviderPresets
 import com.merxury.blocker.core.ai.model.ReasoningLevel
 
@@ -88,9 +88,9 @@ fun AiProviderConfigDialog(
                 Text(text = "服务商", style = MaterialTheme.typography.labelLarge)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(items = ProviderPresets.all, key = { it.id }) { item ->
-                        FilterChip(
+                        BlockerFilterChip(
                             selected = draft.providerId == item.id,
-                            onClick = {
+                            onSelectedChange = {
                                 draft = draft.copy(
                                     providerId = item.id,
                                     baseUrl = item.baseUrl.ifBlank { draft.baseUrl },
@@ -133,7 +133,7 @@ fun AiProviderConfigDialog(
                         PasswordVisualTransformation()
                     },
                     trailingIcon = {
-                        TextButton(onClick = { keyVisible = !keyVisible }) {
+                        BlockerTextButton(onClick = { keyVisible = !keyVisible }) {
                             Text(if (keyVisible) "隐藏" else "显示")
                         }
                     },
@@ -150,7 +150,7 @@ fun AiProviderConfigDialog(
                         modifier = Modifier.weight(1f),
                     )
                     Spacer(Modifier.width(8.dp))
-                    OutlinedButton(
+                    BlockerOutlinedButton(
                         onClick = {
                             modelListOpen = true
                             onFetchModels(draft)
@@ -212,9 +212,9 @@ fun AiProviderConfigDialog(
                 Text(text = "思考等级", style = MaterialTheme.typography.labelLarge)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(items = ReasoningLevel.entries, key = { it.name }) { level ->
-                        FilterChip(
+                        BlockerFilterChip(
                             selected = draft.reasoning == level,
-                            onClick = { draft = draft.copy(reasoning = level) },
+                            onSelectedChange = { draft = draft.copy(reasoning = level) },
                             label = { Text(level.label) },
                         )
                     }
@@ -233,7 +233,7 @@ fun AiProviderConfigDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            BlockerTextButton(
                 onClick = {
                     onSave(
                         draft.copy(
@@ -248,7 +248,7 @@ fun AiProviderConfigDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            BlockerTextButton(onClick = onDismiss) {
                 Text("取消")
             }
         },

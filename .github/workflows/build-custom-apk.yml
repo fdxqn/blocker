@@ -60,6 +60,9 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
+      - name: Run Release Lint check
+        run: ./gradlew :app-compose:lintFossRelease --stacktrace
+
       - name: Build FOSS APK
         run: |
           VARIANT="${{ github.event.inputs.build_variant || 'fossRelease' }}"

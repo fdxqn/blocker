@@ -45,7 +45,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -127,8 +126,8 @@ fun BlockerApp(
         val context = LocalContext.current
         val lifecycleOwner = LocalLifecycleOwner.current
         val appPermission by appState.currentPermission.collectAsStateWithLifecycle()
-        val unavailableReason by appState.unavailableReason.collectAsState(initial = null)
-        val lastErrorDetail by appState.lastErrorDetail.collectAsState(initial = null)
+        val unavailableReason by appState.unavailableReason.collectAsStateWithLifecycle()
+        val lastErrorDetail by appState.lastErrorDetail.collectAsStateWithLifecycle()
         val baseHint = permissionHintFor(unavailableReason)
         val noPermissionHint = remember(baseHint, unavailableReason, lastErrorDetail, context.packageName) {
             buildString {

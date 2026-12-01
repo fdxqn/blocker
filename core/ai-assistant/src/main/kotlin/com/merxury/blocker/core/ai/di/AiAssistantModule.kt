@@ -25,7 +25,7 @@ object AiAssistantModule {
         context,
         AiAssistantDatabase::class.java,
         "blocker_ai_assistant.db",
-    ).fallbackToDestructiveMigration().build()
+    ).fallbackToDestructiveMigration(dropAllTables = true).build()
 
     @Provides
     fun provideComponentAdviceDao(db: AiAssistantDatabase): ComponentAdviceDao =

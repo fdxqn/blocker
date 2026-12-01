@@ -28,4 +28,5 @@
     <string name="permission_not_running_hint">No Shizuku or Sui service is running. Start Shizuku, or switch the controller to IFW / PM in settings.</string>
     <string name="permission_unsupported_hint">The running Shizuku is too old. Please update it.</string>
     <string name="permission_timeout_hint">The permission request timed out. Check the prompt and try again.</string>
+    <string name="runtime_learning_accessibility_label">Component Runtime Learning Assistant</string>
 </resources>

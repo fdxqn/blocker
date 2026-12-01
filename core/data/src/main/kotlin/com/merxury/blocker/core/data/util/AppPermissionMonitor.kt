@@ -71,18 +71,21 @@ class AppPermissionMonitor @Inject constructor(
     ) { type, _ -> type }
         .transformLatest { type ->
             var state = connectSafely()
-            while (type == SHIZUKU && state == ChannelState.Unavailable(UnavailableReason.NOT_RUNNING)) {
+            if (type == SHIZUKU && state == ChannelState.Unavailable(UnavailableReason.NOT_RUNNING)) {
                 emit(PermissionStatus.NO_PERMISSION)
-                // Bounded: an absent Shizuku/Sui must not leave this flow suspended forever, or
-                // no later state change can ever reach the UI.
-                try {
-                    withTimeoutOrNull(BINDER_WAIT) { shizukuInitializer.awaitBinder() }
+                // Bounded single wait: if Shizuku/Sui is not installed or not started, exit cleanly
+                // to emitAll(channel.state) and let ON_RESUME / Retry reconnect later.
+                val arrived = try {
+                    withTimeoutOrNull(BINDER_WAIT) { shizukuInitializer.awaitBinder() } != null
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     Timber.w(e, "Waiting for the Shizuku/Sui binder failed")
+                    false
                 }
-                state = connectSafely()
+                if (arrived) {
+                    state = connectSafely()
+                }
             }
             emitAll(channel.state.map { it.toPermissionStatus() })
         }
@@ -104,6 +107,8 @@ class AppPermissionMonitor @Inject constructor(
                 _lastErrorDetail.value = null
             }
         }
+    } catch (e: CancellationException) {
+        throw e
     } catch (error: Throwable) {
         Timber.e(error, "Failed to connect privileged channel")
         val detail = listOfNotNull(

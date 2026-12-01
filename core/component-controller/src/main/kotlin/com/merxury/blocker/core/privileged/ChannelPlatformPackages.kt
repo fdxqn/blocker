@@ -24,6 +24,7 @@ import com.merxury.blocker.core.model.system.DeviceUser
 import com.merxury.blocker.core.system.LocalPlatformPackages
 import com.merxury.blocker.core.system.PlatformPackages
 import com.merxury.blocker.core.system.UserNotReachableException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -88,7 +89,13 @@ internal class ChannelPlatformPackages(
                 fromPrivileged
             } else {
                 Timber.w("Privileged installedPackages(%s) returned empty, falling back to local", user.value)
-                runCatching { local.installedPackages(user) }.getOrDefault(fromPrivileged)
+                try {
+                    local.installedPackages(user)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    fromPrivileged
+                }
             }
         } catch (error: IllegalStateException) {
             Timber.w(error, "Privileged installedPackages(%s) failed, falling back to local", user.value)

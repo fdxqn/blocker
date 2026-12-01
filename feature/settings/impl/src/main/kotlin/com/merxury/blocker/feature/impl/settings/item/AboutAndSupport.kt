@@ -29,7 +29,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.merxury.blocker.core.designsystem.component.BlockerTextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -155,7 +155,7 @@ fun AboutAndSupportSection(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showWeChatDialog = false }) {
+                BlockerTextButton(onClick = { showWeChatDialog = false }) {
                     Text("关闭")
                 }
             },
