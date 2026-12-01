@@ -36,10 +36,27 @@ import kotlinx.parcelize.Parcelize
 internal data object ListUsers : PrivilegedCall<List<DeviceUser>> {
     override fun run(system: SystemServices): List<DeviceUser> {
         val users = system.userManager
-        val infos = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            users.getUsers(true, true, true)
-        } else {
-            users.getUsers(true)
+        val infos = try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                try {
+                    users.getUsers(true, true, true)
+                } catch (_: NoSuchMethodError) {
+                    users.getUsers(true)
+                }
+            } else {
+                users.getUsers(true)
+            }
+        } catch (_: NoSuchMethodError) {
+            return listOf(
+                DeviceUser(
+                    id = UserId.SYSTEM,
+                    name = null,
+                    kind = UserKind.OWNER,
+                    parent = null,
+                    running = true,
+                    unlocked = true,
+                ),
+            )
         }
         return infos.map { info ->
             val parent = profileParent(users, info)

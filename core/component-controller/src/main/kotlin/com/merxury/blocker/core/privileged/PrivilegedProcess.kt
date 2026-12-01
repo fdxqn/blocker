@@ -28,12 +28,19 @@ import android.os.Parcelable
 import android.os.Process
 import be.mygod.librootkotlinx.systemContext
 import com.android.internal.app.IAppOpsService
+import org.lsposed.hiddenapibypass.HiddenApiBypass
 
 /**
  * The system services as seen from a process that itself runs as root, system or the shell: the root
  * process, or the Shizuku user service. They need no binder wrapper there.
  */
 internal object PrivilegedProcessSystemServices : SystemServices {
+    init {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            runCatching { HiddenApiBypass.addHiddenApiExemptions("") }
+        }
+    }
+
     override val packageManager: IPackageManager by lazy { IPackageManager.Stub.asInterface(service("package")) }
 
     override val activityManager: IActivityManager by lazy {

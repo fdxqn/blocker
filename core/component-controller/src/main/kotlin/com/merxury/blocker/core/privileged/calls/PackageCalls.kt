@@ -39,7 +39,11 @@ internal data class InstalledPackages(val user: UserId) : PrivilegedCall<List<Pa
     override fun run(system: SystemServices): List<PackageInfo> {
         requireUser(system, user)
         val packages = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            system.packageManager.getInstalledPackages(0L, user.value)
+            try {
+                system.packageManager.getInstalledPackages(0L, user.value)
+            } catch (_: NoSuchMethodError) {
+                system.packageManager.getInstalledPackages(0, user.value)
+            }
         } else {
             system.packageManager.getInstalledPackages(0, user.value)
         }
@@ -135,7 +139,11 @@ internal data class ForceStop(
 
 /** The package as installed for [user], or null when it is not installed for that user. */
 internal fun packageInfo(system: SystemServices, packageName: String, flags: Int, user: UserId): PackageInfo? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-    system.packageManager.getPackageInfo(packageName, flags.toLong(), user.value)
+    try {
+        system.packageManager.getPackageInfo(packageName, flags.toLong(), user.value)
+    } catch (_: NoSuchMethodError) {
+        system.packageManager.getPackageInfo(packageName, flags, user.value)
+    }
 } else {
     system.packageManager.getPackageInfo(packageName, flags, user.value)
 }

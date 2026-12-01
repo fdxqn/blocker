@@ -38,6 +38,7 @@ dependencies {
     implementation(projects.core.system)
 
     implementation(libs.librootkotlinx)
+    implementation(libs.hiddenapibypass)
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)
 

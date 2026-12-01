@@ -49,6 +49,12 @@ internal fun <R> encodeOutcome(call: PrivilegedCall<R>, system: SystemServices):
             parcel.setDataPosition(0)
             parcel.writeInt(OUTCOME_FAILURE)
             parcel.writeCallFailure(e.toCallFailure())
+        } catch (e: LinkageError) {
+            // Hidden API signature differences on vendor ROMs must not look like a dead root process.
+            parcel.setDataSize(0)
+            parcel.setDataPosition(0)
+            parcel.writeInt(OUTCOME_FAILURE)
+            parcel.writeCallFailure(CallFailure.SystemError("${e::class.simpleName}: ${e.message.orEmpty()}"))
         }
         return parcel.marshall()
     } finally {
