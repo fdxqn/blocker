@@ -48,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.merxury.blocker.core.ai.model.AdviceSource
 import com.merxury.blocker.core.ai.model.AiProviderConfig
 import com.merxury.blocker.core.ai.ui.ComponentAdviceBanner
 import com.merxury.blocker.core.ai.ui.OneClickAnalyzeBar
@@ -89,7 +90,13 @@ internal fun ComponentTabContent(
     var showAiSettings by rememberSaveable { mutableStateOf(false) }
     val refreshState = rememberPullRefreshState(refreshing = isRefreshing, onRefresh = onRefresh)
     val advice = adviceState.advice
-    val unknownCount = remember(rows, advice) { rows.count { it.id.className !in advice } }
+    // 只有“推断”结果的组件仍算未知，可以继续交给在线解析
+    val unknownCount = remember(rows, advice) {
+        rows.count { row ->
+            val entry = advice[row.id.className]
+            entry == null || entry.source == AdviceSource.INFERRED
+        }
+    }
 
     Column(modifier = modifier.fillMaxSize()) {
         if (unknownCount > 0 || adviceState.isAnalyzing) {

@@ -2,6 +2,7 @@ package com.merxury.blocker.core.ai.repository
 
 import com.merxury.blocker.core.ai.db.ComponentAdviceDao
 import com.merxury.blocker.core.ai.db.ComponentAdviceEntity
+import com.merxury.blocker.core.ai.model.AdviceSource
 import com.merxury.blocker.core.ai.model.AiProviderConfig
 import com.merxury.blocker.core.ai.model.ComponentAdvice
 import com.merxury.blocker.core.ai.model.ComponentBriefInput
@@ -50,7 +51,7 @@ class ComponentAdviceRepository @Inject constructor(
 
         val matchedEntities = inputs
             .filterNot { it.componentName in existingNames }
-            .mapNotNull { offlineRuleEngine.match(it) }
+            .map { offlineRuleEngine.matchOrInfer(it) }
             .map { ComponentAdviceEntity.fromDomain(it) }
 
         if (matchedEntities.isNotEmpty()) {
@@ -73,9 +74,14 @@ class ComponentAdviceRepository @Inject constructor(
         }
         val offlineAdded = populateOfflineRules(inputs)
         val packageName = inputs.first().packageName
+        val knownNames = adviceDao.getByPackage(packageName)
+            .filterNot { it.source == AdviceSource.INFERRED.name }
+            .map { it.componentName }
+            .toSet()
         val cachedNames = adviceDao.getByPackage(packageName).map { it.componentName }.toSet()
 
-        val unknownInputs = inputs.filterNot { it.componentName in cachedNames }
+        // 推断出来的不算已解析，仍然交给模型，成功后覆盖同一条记录
+        val unknownInputs = inputs.filterNot { it.componentName in knownNames }
         if (unknownInputs.isEmpty()) {
             return Result.success(
                 BatchAnalyzeReport(

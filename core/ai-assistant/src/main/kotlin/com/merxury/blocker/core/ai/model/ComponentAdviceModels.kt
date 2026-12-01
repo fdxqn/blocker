@@ -19,6 +19,9 @@ enum class AdviceLevel(val labelZh: String) {
 enum class AdviceSource(val labelZh: String) {
     OFFLINE_RULE("离线规则"),
     AI_GENERATED("AI 解析"),
+
+    /** 关键词与组件类型推断出来的结果，仍算“未知”，可继续交给在线解析。 */
+    INFERRED("智能推断"),
 }
 
 /**

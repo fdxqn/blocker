@@ -52,16 +52,27 @@ class AppPermissionMonitor @Inject constructor(
         .map { it.controllerType }
         .distinctUntilChanged()
         .transformLatest { type ->
-            var state = channel.connect()
+            var state = connectSafely()
             while (type == SHIZUKU && state == ChannelState.Unavailable(UnavailableReason.NOT_RUNNING)) {
                 emit(PermissionStatus.NO_PERMISSION)
                 shizukuInitializer.awaitBinder()
-                state = channel.connect()
+                state = connectSafely()
             }
             emitAll(channel.state.map { it.toPermissionStatus() })
         }
         .distinctUntilChanged()
         .shareIn(appScope, SharingStarted.Lazily, replay = 1)
+
+    /**
+     * 连接特权通道时不把异常放出去。第三方 root 方案（Sui 一类）返回的 binder 与标准
+     * su / Shizuku 不一致时会抛异常，如果不拦，整条权限流会把应用一起带崩 —— 用户看到的
+     * 就是“授权后闪退”。这里退化成“没有权限”，至少能进应用再换模式。
+     */
+    private suspend fun connectSafely(): ChannelState = try {
+        channel.connect()
+    } catch (error: Throwable) {
+        ChannelState.Unavailable(UnavailableReason.FAILED)
+    }
 
     private fun ChannelState.toPermissionStatus(): PermissionStatus = when (this) {
         is ChannelState.Unavailable -> PermissionStatus.NO_PERMISSION

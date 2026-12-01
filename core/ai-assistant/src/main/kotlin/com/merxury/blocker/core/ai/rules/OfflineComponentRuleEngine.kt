@@ -92,6 +92,10 @@ class OfflineComponentRuleEngine @Inject constructor() {
         }
     }
 
+    /** 规则命中就用规则，没命中就退回关键词推断，保证每个组件都有说明。 */
+    fun matchOrInfer(input: ComponentBriefInput): ComponentAdvice =
+        match(input) ?: HeuristicAdvisor.infer(input)
+
     fun match(input: ComponentBriefInput): ComponentAdvice? {
         val fullName = input.componentName
         val allRules = customRules + builtInRules
