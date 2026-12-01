@@ -43,6 +43,7 @@ import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneSt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -118,7 +119,7 @@ fun BlockerApp(
         val snackbarHostState = remember { SnackbarHostState() }
 
         val appPermission by appState.currentPermission.collectAsStateWithLifecycle()
-        val unavailableReason by appState.unavailableReason.collectAsStateWithLifecycle(initialValue = null)
+        val unavailableReason by appState.unavailableReason.collectAsState(initial = null)
         val noPermissionHint = permissionHintFor(unavailableReason)
         val shellPermissionHint = stringResource(R.string.shell_permission_hint)
         val actionLabel = stringResource(R.string.close)
