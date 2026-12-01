@@ -72,6 +72,7 @@
     <string name="feature_appdetail_api_profile_work">Work profile</string>
     <string name="feature_appdetail_api_profile_user">User %1$d</string>
     <string name="feature_appdetail_api_summary_with_profile" translatable="false">%1$s · %2$s</string>
-    <string name="feature_appdetail_api_ai_advice">AI component advice</string>
+    <string name="feature_appdetail_api_ai_advice">Smart advice</string>
     <string name="feature_appdetail_api_ai_advice_summary">%1$d SDK groups found, %2$d components still enabled</string>
+    <string name="feature_appdetail_api_ai_advice_empty">No third-party SDK detected yet. Grant access and refresh; some apps use no known SDK.</string>
 </resources>

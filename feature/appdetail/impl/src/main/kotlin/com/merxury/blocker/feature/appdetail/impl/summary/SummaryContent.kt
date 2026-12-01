@@ -162,17 +162,21 @@ private fun AppSummary(
                 onItemClick = onShowBackgroundActivity,
             )
         }
-        if (sdkGroupCount > 0) {
-            BlockerSettingItem(
-                title = stringResource(id = string.feature_appdetail_api_ai_advice),
-                summary = stringResource(
+        BlockerSettingItem(
+            title = stringResource(id = string.feature_appdetail_api_ai_advice),
+            summary = if (sdkGroupCount > 0) {
+                stringResource(
                     id = string.feature_appdetail_api_ai_advice_summary,
                     sdkGroupCount,
                     sdkEnabledCount,
-                ),
-                onItemClick = onShowSdkAdvice,
-            )
-        }
+                )
+            } else {
+                // Keep the entry visible: an empty list usually means the components could not be
+                // read yet (no root/Shizuku access), and hiding the row made the feature look gone.
+                stringResource(id = string.feature_appdetail_api_ai_advice_empty)
+            },
+            onItemClick = onShowSdkAdvice,
+        )
         HorizontalDivider()
         BlockerRuleSection(onExportRules = onExportRules, onImportRules = onImportRules)
         HorizontalDivider()

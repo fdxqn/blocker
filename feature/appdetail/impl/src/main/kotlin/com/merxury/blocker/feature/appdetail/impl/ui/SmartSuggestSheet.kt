@@ -101,7 +101,11 @@ fun SmartSuggestSheetContent(
             )
         } else {
             Text(
-                text = "该方案已经没有可关闭的组件了。",
+                text = if (groups.isEmpty()) {
+                    "暂未识别到第三方 SDK。请先在「后台活动」授予权限并刷新组件列表；部分应用确实不含已知 SDK。"
+                } else {
+                    "该方案已经没有可关闭的组件了。"
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
