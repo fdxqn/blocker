@@ -23,6 +23,7 @@ import com.merxury.blocker.core.model.privileged.ChannelState
 import com.merxury.blocker.core.model.system.DeviceUser
 import com.merxury.blocker.core.system.LocalPlatformPackages
 import com.merxury.blocker.core.system.PlatformPackages
+import com.merxury.blocker.core.system.UserNotReachableException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -40,11 +41,9 @@ private object LocalPackageReads : AbstractCoroutineContextElement(Key) {
 /**
  * The [PlatformPackages] the app reads through: [privileged] while the privileged channel is
  * [ChannelState.Ready], which reaches every user, and [local] otherwise, which reaches only the
- * user Blocker runs in. Each request first waits for [PrivilegedExecutor.checkedState], so a read
- * right after a cold start waits for the first attempt to acquire the channel without a prompt
- * instead of reading only Blocker's own user; once that attempt ends unavailable, reads go local
- * at once. Privileged reads follow the quiet policy, including when reopening an idle root session.
- * Each request is routed on its own, so a channel that becomes ready is used from the next one.
+ * user Blocker runs in. When a privileged read fails with a system/hidden-API error (or returns
+ * an empty app list on ROMs like HyperOS), falls back to [local] so the current user's app list
+ * stays available while keeping Root ready for IFW/PM component control.
  */
 internal class ChannelPlatformPackages(
     private val channel: PrivilegedExecutor,
@@ -58,31 +57,61 @@ internal class ChannelPlatformPackages(
         local: LocalPlatformPackages,
     ) : this(channel, privileged as PlatformPackages, local as PlatformPackages)
 
-    private suspend fun active(): PlatformPackages = when {
-        currentCoroutineContext()[LocalPackageReads.Key] != null -> local
-        channel.checkedState() is ChannelState.Ready -> privileged
-        else -> local
+    private suspend fun usePrivileged(): Boolean =
+        currentCoroutineContext()[LocalPackageReads.Key] == null &&
+            channel.checkedState() is ChannelState.Ready
+
+    private suspend inline fun <T> readWithFallback(
+        operation: String,
+        crossinline read: suspend PlatformPackages.() -> T,
+    ): T {
+        if (!usePrivileged()) return local.read()
+        return try {
+            privileged.read()
+        } catch (error: IllegalStateException) {
+            Timber.w(error, "Privileged %s failed, falling back to local PackageManager", operation)
+            try {
+                local.read()
+            } catch (_: UserNotReachableException) {
+                throw error
+            }
+        }
     }
 
-    override suspend fun users(): List<DeviceUser> = active().users()
+    override suspend fun users(): List<DeviceUser> = readWithFallback("users") { users() }
 
     override suspend fun installedPackages(user: UserId): List<PackageInfo> {
-        val chosen = active()
-        val packages = chosen.installedPackages(user)
-        if (packages.isNotEmpty() || chosen === local) return packages
-        // A privileged read that answers with nothing is not a real answer: some ROMs hide the
-        // list from a root process as well. The local launcher list still covers this user.
-        Timber.w("The privileged package list is empty for user ${user.value}, reading locally")
-        return local.installedPackages(user)
+        if (!usePrivileged()) return local.installedPackages(user)
+        return try {
+            val fromPrivileged = privileged.installedPackages(user)
+            if (fromPrivileged.isNotEmpty()) {
+                fromPrivileged
+            } else {
+                Timber.w("Privileged installedPackages(%s) returned empty, falling back to local", user.value)
+                runCatching { local.installedPackages(user) }.getOrDefault(fromPrivileged)
+            }
+        } catch (error: IllegalStateException) {
+            Timber.w(error, "Privileged installedPackages(%s) failed, falling back to local", user.value)
+            try {
+                local.installedPackages(user)
+            } catch (_: UserNotReachableException) {
+                throw error
+            }
+        }
     }
 
-    override suspend fun packageInfo(packageName: String, flags: Int, user: UserId): PackageInfo = active().packageInfo(packageName, flags, user)
+    override suspend fun packageInfo(packageName: String, flags: Int, user: UserId): PackageInfo =
+        readWithFallback("packageInfo($packageName)") { packageInfo(packageName, flags, user) }
 
     override fun archiveInfo(apkPath: String, flags: Int): PackageInfo? = local.archiveInfo(apkPath, flags)
 
-    override suspend fun applicationEnabledSettings(packageNames: List<String>, user: UserId): List<Int?> = active().applicationEnabledSettings(packageNames, user)
+    override suspend fun applicationEnabledSettings(packageNames: List<String>, user: UserId): List<Int?> =
+        readWithFallback("applicationEnabledSettings") { applicationEnabledSettings(packageNames, user) }
 
-    override suspend fun componentEnabledSettings(packageName: String, classNames: List<String>, user: UserId): List<Int?> = active().componentEnabledSettings(packageName, classNames, user)
+    override suspend fun componentEnabledSettings(packageName: String, classNames: List<String>, user: UserId): List<Int?> =
+        readWithFallback("componentEnabledSettings($packageName)") {
+            componentEnabledSettings(packageName, classNames, user)
+        }
 
     override fun label(application: ApplicationInfo): String = local.label(application)
 }

@@ -150,7 +150,13 @@ internal fun packageInfo(system: SystemServices, packageName: String, flags: Int
 
 /** @throws IllegalArgumentException when [user] does not exist */
 internal fun requireUser(system: SystemServices, user: UserId) {
-    requireNotNull(system.userManager.getUserInfo(user.value)) { "No user ${user.value}" }
+    val info = try {
+        system.userManager.getUserInfo(user.value)
+    } catch (_: NoSuchMethodError) {
+        if (user == UserId.SYSTEM) return
+        throw NoSuchMethodError("IUserManager.getUserInfo(${user.value}) unavailable")
+    }
+    requireNotNull(info) { "No user ${user.value}" }
 }
 
 private val APP_SETTINGS = setOf(
