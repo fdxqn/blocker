@@ -74,6 +74,7 @@ import com.merxury.blocker.core.designsystem.icon.Icon.ImageVectorIcon
 import com.merxury.blocker.core.designsystem.theme.IconThemingState
 import com.merxury.blocker.core.navigation.Navigator
 import com.merxury.blocker.core.navigation.toEntries
+import com.merxury.blocker.core.model.privileged.UnavailableReason
 import com.merxury.blocker.core.ui.LocalSnackbarHostState
 import com.merxury.blocker.feature.appdetail.impl.navigation.appDetailEntry
 import com.merxury.blocker.feature.applist.impl.navigation.appListEntry
@@ -91,6 +92,21 @@ import com.merxury.blocker.feature.wake.impl.navigation.wakeOverviewEntry
 import com.merxury.blocker.navigation.TOP_LEVEL_NAV_ITEMS
 import com.merxury.blocker.navigation.topLevelTransition
 
+/**
+ * 权限失败时给出可执行的提示，而不是一句“无法获取权限”。
+ *
+ * 原因来自特权通道：DENIED 是 su/Shizuku 授权被拒，NOT_RUNNING 是服务没启动，
+ * 其余情况沿用原文案。
+ */
+@Composable
+private fun permissionHintFor(reason: UnavailableReason?): String = when (reason) {
+    UnavailableReason.DENIED -> stringResource(R.string.permission_denied_hint)
+    UnavailableReason.NOT_RUNNING -> stringResource(R.string.permission_not_running_hint)
+    UnavailableReason.UNSUPPORTED_VERSION -> stringResource(R.string.permission_unsupported_hint)
+    UnavailableReason.TIMED_OUT -> stringResource(R.string.permission_timeout_hint)
+    else -> stringResource(R.string.no_permission_hint)
+}
+
 @Composable
 fun BlockerApp(
     appState: BlockerAppState,
@@ -102,7 +118,8 @@ fun BlockerApp(
         val snackbarHostState = remember { SnackbarHostState() }
 
         val appPermission by appState.currentPermission.collectAsStateWithLifecycle()
-        val noPermissionHint = stringResource(R.string.no_permission_hint)
+        val unavailableReason by appState.unavailableReason.collectAsStateWithLifecycle(initialValue = null)
+        val noPermissionHint = permissionHintFor(unavailableReason)
         val shellPermissionHint = stringResource(R.string.shell_permission_hint)
         val actionLabel = stringResource(R.string.close)
         LaunchedEffect(appPermission) {

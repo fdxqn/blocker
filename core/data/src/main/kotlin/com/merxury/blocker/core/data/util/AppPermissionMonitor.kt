@@ -29,6 +29,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
@@ -73,6 +74,12 @@ class AppPermissionMonitor @Inject constructor(
     } catch (error: Throwable) {
         ChannelState.Unavailable(UnavailableReason.FAILED)
     }
+
+    /** 把通道状态里的失败原因透出来，界面据此给出可执行的提示。 */
+    override val unavailableReason: Flow<UnavailableReason?> = channel.state
+        .map { state -> (state as? ChannelState.Unavailable)?.reason }
+        .distinctUntilChanged()
+        .shareIn(appScope, SharingStarted.Lazily, replay = 1)
 
     private fun ChannelState.toPermissionStatus(): PermissionStatus = when (this) {
         is ChannelState.Unavailable -> PermissionStatus.NO_PERMISSION

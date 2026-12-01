@@ -16,7 +16,9 @@
 
 package com.merxury.blocker.core.data.util
 
+import com.merxury.blocker.core.model.privileged.UnavailableReason
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 /**
  * Utility for reporting permission status
@@ -24,4 +26,12 @@ import kotlinx.coroutines.flow.Flow
 
 interface PermissionMonitor {
     val permissionStatus: Flow<PermissionStatus>
+
+    /**
+     * 没有权限时的具体原因，用于给出可执行的提示。
+     *
+     * 默认实现返回 null（不区分），只有在能读到通道状态的实现里才有值。
+     */
+    val unavailableReason: Flow<UnavailableReason?>
+        get() = flowOf(null)
 }

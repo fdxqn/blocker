@@ -23,4 +23,8 @@
     <string name="no_permission_hint">Unable to obtain permission, the application may not function properly.</string>
     <string name="shell_permission_hint">Granted shell permission. Controlling components may not function properly.</string>
     <string name="close">Close</string>
+    <string name="permission_denied_hint">Root or Shizuku permission was denied. Grant it in Magisk, KernelSU or Shizuku, then reopen Blocker.</string>
+    <string name="permission_not_running_hint">No Shizuku or Sui service is running. Start Shizuku, or switch the controller to IFW / PM in settings.</string>
+    <string name="permission_unsupported_hint">The running Shizuku is too old. Please update it.</string>
+    <string name="permission_timeout_hint">The permission request timed out. Check the prompt and try again.</string>
 </resources>
