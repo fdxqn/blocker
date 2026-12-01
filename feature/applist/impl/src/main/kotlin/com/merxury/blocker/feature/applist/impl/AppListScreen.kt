@@ -20,14 +20,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.pullrefresh.PullRefreshIndicator
 import androidx.compose.material.pullrefresh.pullRefresh
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +40,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -56,6 +62,7 @@ import com.merxury.blocker.core.designsystem.theme.BlockerTheme
 import com.merxury.blocker.core.model.component.AppKey
 import com.merxury.blocker.core.model.component.UserId
 import com.merxury.blocker.core.model.system.AppAction
+import com.merxury.blocker.core.model.system.ReadFailure
 import com.merxury.blocker.core.ui.TrackScreenViewEvent
 import com.merxury.blocker.core.ui.applist.AppActionConfirmDialog
 import com.merxury.blocker.core.ui.applist.AppRow
@@ -103,6 +110,7 @@ fun AppListScreen(
         navigateToAppDetail = navigateToAppDetail,
         onSelectUser = viewModel::selectUser,
         onRefresh = viewModel::refresh,
+        onGrantAccess = viewModel::grantAccess,
         onAction = { app, action -> viewModel.perform(action, app) },
         countServices = viewModel::countServices,
         navigateToAppSlimming = navigateToAppSlimming,
@@ -134,6 +142,7 @@ fun AppListScreen(
     navigateToAppDetail: (packageName: String, userId: Int?) -> Unit = { _, _ -> },
     onSelectUser: (UserId) -> Unit = {},
     onRefresh: () -> Unit = {},
+    onGrantAccess: () -> Unit = {},
     onAction: (AppKey, AppAction) -> Unit = { _, _ -> },
     countServices: suspend (AppKey) -> Unit = {},
     navigateToAppSlimming: () -> Unit = {},
@@ -178,6 +187,7 @@ fun AppListScreen(
         AppListContent(
             uiState = uiState,
             onRefresh = onRefresh,
+            onGrantAccess = onGrantAccess,
             onAppClick = { app ->
                 val userId = app.key.userId.takeIf { it != uiState.ownUser }?.value
                 navigateToAppDetail(app.key.packageName, userId)
@@ -236,6 +246,7 @@ private fun AppListTopBar(
 private fun AppListContent(
     uiState: AppListUiState,
     onRefresh: () -> Unit,
+    onGrantAccess: () -> Unit,
     onAppClick: (AppRow) -> Unit,
     onAction: (AppRow, AppAction) -> Unit,
     countServices: suspend (AppKey) -> Unit,
@@ -245,7 +256,14 @@ private fun AppListContent(
         when (val apps = uiState.apps) {
             AppsUiState.Loading -> LoadingScreen()
 
-            is AppsUiState.Error -> Pullable { ErrorScreen(UiMessage(stringResource(string.feature_applist_api_load_failed)), it) }
+            is AppsUiState.Error -> Pullable {
+                AppListFailure(
+                    failure = apps.failure,
+                    onGrantAccess = onGrantAccess,
+                    onRetry = onRefresh,
+                    modifier = it,
+                )
+            }
 
             is AppsUiState.Loaded -> Column {
                 if (apps.apps.isEmpty()) {
@@ -267,6 +285,60 @@ private fun AppListContent(
             modifier = Modifier.align(Alignment.TopCenter),
             scale = true,
         )
+    }
+}
+
+/**
+ * The list could not be read. Names the missing service and offers to request access, so a
+ * permission problem no longer looks like an app list that simply never appears.
+ */
+@Composable
+private fun AppListFailure(
+    failure: ReadFailure,
+    onGrantAccess: () -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val needsAccess = failure is ReadFailure.ChannelUnavailable || failure is ReadFailure.UserNotReachable
+    Column(
+        modifier = modifier.fillMaxSize().padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(
+            imageVector = BlockerIcons.Lock,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(48.dp),
+        )
+        Text(
+            text = when (failure) {
+                is ReadFailure.ChannelUnavailable -> "需要 Root 或 Shizuku 权限才能读取应用列表"
+                is ReadFailure.UserNotReachable -> "无法读取该用户的应用，请切换到当前用户"
+                else -> "无法加载应用列表"
+            },
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 12.dp),
+        )
+        Text(
+            text = if (needsAccess) {
+                "点「授予权限」后重试。若已有 root，请确认设置里的工作方式：" +
+                    "Magisk / KernelSU / APatch 选 IFW 或 PM，Sui / Shizuku 选 Shizuku。"
+            } else {
+                "下拉或点「重试」再试一次。"
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+        Spacer(Modifier.height(16.dp))
+        if (needsAccess) {
+            Button(onClick = onGrantAccess) { Text("授予权限") }
+            Spacer(Modifier.height(8.dp))
+        }
+        TextButton(onClick = onRetry) { Text("重试") }
     }
 }
 

@@ -56,6 +56,12 @@ class PlatformSystemPackageReader @Inject constructor(
 
     override suspend fun apps(user: UserId): ReadResult<List<InstalledApp>> = read("apps of user ${user.value}") {
         val packages = platform.installedPackages(user)
+        if (packages.isEmpty()) {
+            // An empty answer almost always means the ROM hid the app list, not that the device
+            // has no apps. Report missing access so the UI can explain it.
+            Timber.w("No packages at all for user ${user.value}")
+            return@read ReadResult.Failure(ReadFailure.ChannelUnavailable)
+        }
         val settings = platform.applicationEnabledSettings(packages.map { it.packageName }, user)
         check(settings.size == packages.size) { "${settings.size} settings for ${packages.size} apps of user ${user.value}" }
         ReadResult.Success(

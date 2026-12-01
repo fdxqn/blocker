@@ -20,9 +20,11 @@ import android.annotation.SuppressLint
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import android.content.pm.LauncherApps
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Process
 import android.os.UserManager
 import com.merxury.blocker.core.model.component.UserId
 import com.merxury.blocker.core.model.system.DeviceUser
@@ -59,12 +61,47 @@ class LocalPlatformPackages @Inject constructor(
     @SuppressLint("QueryPermissionsNeeded")
     override suspend fun installedPackages(user: UserId): List<PackageInfo> {
         requireOwn(user)
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        val fromPackageManager = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             pm.getInstalledPackages(PackageManager.PackageInfoFlags.of(0))
         } else {
             pm.getInstalledPackages(0)
         }
+        if (fromPackageManager.isEmpty()) {
+            // HyperOS and other ROMs answer an empty list when their own "app list" switch is off,
+            // even with QUERY_ALL_PACKAGES declared. The launcher's list needs no such permission
+            // and still covers every app the user can open.
+            Timber.w("getInstalledPackages returned nothing, falling back to the launcher list")
+            return launcherPackages()
+        }
+        // A ROM that hides the list may still answer with its own system packages only, which the
+        // list hides by default. Merge the launcher's apps in that case too.
+        val hasUserApp = fromPackageManager.any { info ->
+            (info.applicationInfo?.flags ?: 0) and ApplicationInfo.FLAG_SYSTEM == 0
+        }
+        if (hasUserApp) return fromPackageManager
+        Timber.w("Only system packages were visible, merging the launcher list")
+        return (fromPackageManager + launcherPackages()).distinctBy { it.packageName }
     }
+
+    /** The apps the launcher shows, which needs no package visibility permission. */
+    private fun launcherPackages(): List<PackageInfo> = runCatching {
+        val launcher = context.getSystemService(LauncherApps::class.java)
+        if (launcher == null) {
+            emptyList()
+        } else {
+            launcher.getActivityList(null, Process.myUserHandle())
+                .mapNotNull { info ->
+                    runCatching {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            pm.getPackageInfo(info.applicationInfo.packageName, PackageManager.PackageInfoFlags.of(0))
+                        } else {
+                            pm.getPackageInfo(info.applicationInfo.packageName, 0)
+                        }
+                    }.getOrNull()
+                }
+                .distinctBy { it.packageName }
+        }
+    }.getOrElse { emptyList() }
 
     // Lint does not accept a computed Int as a flag set.
     @SuppressLint("WrongConstant")

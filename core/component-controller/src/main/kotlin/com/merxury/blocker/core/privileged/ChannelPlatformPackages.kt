@@ -25,6 +25,7 @@ import com.merxury.blocker.core.system.LocalPlatformPackages
 import com.merxury.blocker.core.system.PlatformPackages
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 import javax.inject.Inject
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
@@ -65,7 +66,15 @@ internal class ChannelPlatformPackages(
 
     override suspend fun users(): List<DeviceUser> = active().users()
 
-    override suspend fun installedPackages(user: UserId): List<PackageInfo> = active().installedPackages(user)
+    override suspend fun installedPackages(user: UserId): List<PackageInfo> {
+        val chosen = active()
+        val packages = chosen.installedPackages(user)
+        if (packages.isNotEmpty() || chosen === local) return packages
+        // A privileged read that answers with nothing is not a real answer: some ROMs hide the
+        // list from a root process as well. The local launcher list still covers this user.
+        Timber.w("The privileged package list is empty for user ${user.value}, reading locally")
+        return local.installedPackages(user)
+    }
 
     override suspend fun packageInfo(packageName: String, flags: Int, user: UserId): PackageInfo = active().packageInfo(packageName, flags, user)
 

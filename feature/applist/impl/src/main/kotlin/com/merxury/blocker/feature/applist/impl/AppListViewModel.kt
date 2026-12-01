@@ -33,7 +33,6 @@ import com.merxury.blocker.core.model.component.AppKey
 import com.merxury.blocker.core.model.component.ServiceCounts
 import com.merxury.blocker.core.model.component.UserId
 import com.merxury.blocker.core.model.privileged.ChannelState
-import com.merxury.blocker.core.model.privileged.UnavailableReason
 import com.merxury.blocker.core.model.system.AppAction
 import com.merxury.blocker.core.model.system.InstalledApp
 import com.merxury.blocker.core.model.system.ReadFailure
@@ -53,7 +52,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
@@ -139,8 +137,13 @@ class AppListViewModel @Inject internal constructor(
      * can be read. Returns only when cancelled.
      */
     suspend fun refreshOnAccessChanges() {
+        // Read once without waiting for the channel: the local PackageManager already lists this
+        // user's apps, so an unavailable channel must not leave the list spinning forever.
+        if (refreshedWithAccess == null) {
+            refreshedWithAccess = channel.state.value is ChannelState.Ready
+            startRefresh(restart = true)
+        }
         channel.state
-            .filterNot { it == ChannelState.Unavailable(UnavailableReason.NOT_CHECKED) }
             .map { it is ChannelState.Ready }
             .distinctUntilChanged()
             .collect { ready ->
