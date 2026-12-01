@@ -34,6 +34,7 @@ import com.merxury.blocker.core.model.system.InstalledApp
 import com.merxury.blocker.core.model.system.ReadFailure
 import com.merxury.blocker.core.model.system.ReadResult
 import com.merxury.blocker.core.privileged.PrivilegedChannel
+import com.merxury.blocker.core.privileged.requestAccess
 import com.merxury.core.ifw.IfwStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
@@ -79,7 +80,7 @@ class BlockerRuleExporter @Inject constructor(
         onProgress: RuleRunProgress = { _, _, _ -> },
     ): RuleRunResult {
         // A backup of the user Blocker runs in works without privilege, with PM entries only.
-        channel.connect()
+        channel.requestAccess()
         // Invalidate cached rules for apps outside this backup as well as those refreshed below.
         ifwStore.clearCache()
         val summary = SummaryBuilder()

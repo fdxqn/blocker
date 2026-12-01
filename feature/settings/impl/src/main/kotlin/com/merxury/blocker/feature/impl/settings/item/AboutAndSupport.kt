@@ -41,6 +41,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.merxury.blocker.core.model.privileged.ChannelDiagnostics
+import com.merxury.blocker.core.model.privileged.ChannelState
+import com.merxury.blocker.core.model.privileged.PrivilegedIdentity
+import com.merxury.blocker.core.model.privileged.TransportKind
+import com.merxury.blocker.core.model.privileged.UnavailableReason
 import com.merxury.blocker.core.ui.BlockerSettingItem
 import com.merxury.blocker.feature.settings.impl.R
 
@@ -72,11 +77,20 @@ object ProjectLinks {
  * 下载最新版 → 本改版源码 → 原项目 → 关注渠道。
  */
 @Composable
-fun AboutAndSupportSection(modifier: Modifier = Modifier) {
+fun AboutAndSupportSection(
+    modifier: Modifier = Modifier,
+    onDiagnosisClick: () -> Unit = {},
+) {
     val context = LocalContext.current
     var showWeChatDialog by remember { mutableStateOf(false) }
 
     Column(modifier = modifier) {
+        BlockerSettingItem(
+            title = "权限诊断 / 复制排查日志",
+            summary = "一键复制 Root、Shizuku/Sui 通道状态与运行日志，可直接发给作者排查",
+            onItemClick = onDiagnosisClick,
+            extraIconPadding = true,
+        )
         if (ProjectLinks.PAN.isNotBlank()) {
             BlockerSettingItem(
                 title = "网盘下载最新版",
@@ -146,6 +160,49 @@ fun AboutAndSupportSection(modifier: Modifier = Modifier) {
                 }
             },
         )
+    }
+}
+
+/** 可以整段复制出去的诊断文本，便于在拿不到 adb 的设备上反馈问题。 */
+internal fun permissionDiagnosisText(diagnostics: ChannelDiagnostics): String = buildString {
+    appendLine("──── 权限诊断 ────")
+    appendLine("设置中的工作方式：${diagnostics.selectedKind.label()}")
+    appendLine("实际可用通道：${diagnostics.activeKind.label()}")
+    appendLine("Root(su)：${diagnostics.rootState.label()}")
+    appendLine("Shizuku/Sui：${diagnostics.shizukuState.label()}")
+    appendLine("连接尝试次数：${diagnostics.attempts}")
+    appendLine("最后一次异常：${diagnostics.lastError ?: "无"}")
+    appendLine("日志文件：${diagnostics.logPath.ifEmpty { "尚未生成" }}")
+    appendLine()
+    appendLine("排查建议：")
+    appendLine("· Magisk / KernelSU / APatch：在 root 管理器给 Blocker 授权，设置里选 IFW / PM / IFW+PM。")
+    appendLine("· Sui / Shizuku：先启动服务并给 Blocker 授权，设置里选 Shizuku。")
+    appendLine("· 两条通道现在都会自动尝试，点「授予权限」可立即重试。")
+    appendLine()
+    appendLine("──── 运行日志 ────")
+    append(diagnostics.logTail.ifEmpty { "（暂无记录，请先点一次「授予权限」）" })
+}
+
+private fun TransportKind?.label(): String = when (this) {
+    TransportKind.ROOT -> "Root(su)"
+    TransportKind.SHIZUKU -> "Shizuku/Sui"
+    null -> "无"
+}
+
+private fun ChannelState.label(): String = when (this) {
+    is ChannelState.Ready -> when (identity) {
+        PrivilegedIdentity.ROOT -> "可用（Root）"
+        PrivilegedIdentity.SYSTEM -> "可用（系统）"
+        PrivilegedIdentity.SHELL -> "可用（Shell，功能受限）"
+    }
+
+    is ChannelState.Unavailable -> when (reason) {
+        UnavailableReason.NOT_CHECKED -> "未检测"
+        UnavailableReason.NOT_RUNNING -> "服务未运行"
+        UnavailableReason.DENIED -> "未授权/被拒绝"
+        UnavailableReason.UNSUPPORTED_VERSION -> "版本过低"
+        UnavailableReason.TIMED_OUT -> "授权超时"
+        UnavailableReason.FAILED -> "连接失败"
     }
 }
 

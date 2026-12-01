@@ -27,4 +27,9 @@
     <string name="permission_not_running_hint">No Shizuku or Sui service is running. Start Shizuku, or switch the controller to IFW / PM in settings.</string>
     <string name="permission_unsupported_hint">The running Shizuku is too old. Please update it.</string>
     <string name="permission_timeout_hint">The permission request timed out. Check the prompt and try again.</string>
+    <string name="permission_hint_with_states">No system access yet. Root(su): %1$s; Shizuku/Sui: %2$s. Tap Diagnose for details.</string>
+    <string name="diagnose">Diagnose</string>
+    <string name="permission_diagnosis_title">Permission diagnosis</string>
+    <string name="copy_diagnosis">Copy log</string>
+    <string name="diagnosis_copied">Copied</string>
 </resources>

@@ -10,6 +10,7 @@ import com.merxury.blocker.core.model.privileged.CallResult
 import com.merxury.blocker.core.model.privileged.ChannelState
 import com.merxury.blocker.core.model.system.BackgroundUsage
 import com.merxury.blocker.core.privileged.PrivilegedChannel
+import com.merxury.blocker.core.privileged.requestAccess
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -105,7 +106,7 @@ internal class LocalBackgroundUsageRepository @Inject constructor(
 
     private suspend fun writeAndReadBack(app: AppKey, allowed: Boolean): BackgroundUsageResult {
         if (!control.isSupported) return BackgroundUsageResult.Failure(BackgroundUsageFailure.UNSUPPORTED)
-        if (channel.connect() !is ChannelState.Ready) return BackgroundUsageResult.Failure(BackgroundUsageFailure.NO_ACCESS)
+        if (channel.requestAccess() !is ChannelState.Ready) return BackgroundUsageResult.Failure(BackgroundUsageFailure.NO_ACCESS)
         return when (val write = control.setAllowed(app, allowed)) {
             is CallResult.Failure -> write.reason.toBackgroundUsageFailure(app)
 

@@ -16,6 +16,7 @@ import com.merxury.blocker.core.domain.wake.RequestWakeCheckUseCase
 import com.merxury.blocker.core.model.privileged.ChannelState
 import com.merxury.blocker.core.model.wake.WakeAvailability
 import com.merxury.blocker.core.privileged.PrivilegedChannel
+import com.merxury.blocker.core.privileged.requestAccess
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -72,7 +73,7 @@ internal class WakeOverviewViewModel @Inject constructor(
 
     fun grantAccess() {
         viewModelScope.launch {
-            if (channel.connect() !is ChannelState.Ready) grantFailures.send(Unit)
+            if (channel.requestAccess() !is ChannelState.Ready) grantFailures.send(Unit)
         }
     }
 

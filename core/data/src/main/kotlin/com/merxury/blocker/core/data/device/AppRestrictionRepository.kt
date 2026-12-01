@@ -18,6 +18,7 @@ import com.merxury.blocker.core.model.privileged.ChannelState
 import com.merxury.blocker.core.model.system.DeepBackgroundRestriction
 import com.merxury.blocker.core.model.system.DeepRestrictionSnapshot
 import com.merxury.blocker.core.privileged.PrivilegedChannel
+import com.merxury.blocker.core.privileged.requestAccess
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
@@ -237,7 +238,7 @@ internal class LocalAppRestrictionRepository @Inject constructor(
     }
 
     private suspend fun readForWrite(app: AppKey): CallResult<AppRestrictionReading> {
-        if (channel.connect() !is ChannelState.Ready) {
+        if (channel.requestAccess() !is ChannelState.Ready) {
             unavailable(app)
             return CallResult.Failure(CallFailure.ChannelUnavailable)
         }

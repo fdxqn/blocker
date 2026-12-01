@@ -16,6 +16,7 @@
 
 package com.merxury.blocker.core.data.util
 
+import com.merxury.blocker.core.model.privileged.ChannelDiagnostics
 import com.merxury.blocker.core.model.privileged.UnavailableReason
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -34,4 +35,8 @@ interface PermissionMonitor {
      */
     val unavailableReason: Flow<UnavailableReason?>
         get() = flowOf(null)
+
+    /** 两条特权通道的实测结果。测试用的假实现返回空快照。 */
+    val accessDiagnostics: Flow<ChannelDiagnostics>
+        get() = flowOf(ChannelDiagnostics.EMPTY)
 }

@@ -39,6 +39,7 @@ import com.merxury.blocker.core.model.control.ControlGoal
 import com.merxury.blocker.core.model.data.GeneralRule
 import com.merxury.blocker.core.model.privileged.ChannelState
 import com.merxury.blocker.core.privileged.PrivilegedChannel
+import com.merxury.blocker.core.privileged.requestAccess
 import com.merxury.blocker.core.ui.ProcessingProgress
 import com.merxury.blocker.core.ui.control.ControlMessage
 import com.merxury.blocker.core.ui.control.QueuedControlMessage
@@ -192,7 +193,7 @@ class GeneralRulesViewModel @AssistedInject constructor(
 
     /** Asks for root or Shizuku access, which may show a prompt. */
     fun grantAccess() = viewModelScope.launch {
-        if (channel.connect() !is ChannelState.Ready) Timber.i("Access was not granted from the general rules")
+        if (channel.requestAccess() !is ChannelState.Ready) Timber.i("Access was not granted from the general rules")
     }
 
     fun onMessageShown(id: Long) {

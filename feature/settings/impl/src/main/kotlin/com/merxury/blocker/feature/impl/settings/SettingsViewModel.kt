@@ -44,6 +44,7 @@ import com.merxury.blocker.core.analytics.StubAnalyticsHelper
 import com.merxury.blocker.core.data.device.DeviceUserRepository
 import com.merxury.blocker.core.data.device.SelectedUserRepository
 import com.merxury.blocker.core.data.repository.userdata.UserDataRepository
+import com.merxury.blocker.core.data.util.PermissionMonitor
 import com.merxury.blocker.core.data.util.SyncManager
 import com.merxury.blocker.core.dispatchers.BlockerDispatchers.IO
 import com.merxury.blocker.core.dispatchers.Dispatcher
@@ -52,6 +53,7 @@ import com.merxury.blocker.core.model.data.ControllerType
 import com.merxury.blocker.core.model.data.UserEditableSettings
 import com.merxury.blocker.core.model.preference.DarkThemeConfig
 import com.merxury.blocker.core.model.preference.RuleServerProvider
+import com.merxury.blocker.core.model.privileged.ChannelDiagnostics
 import com.merxury.blocker.core.model.system.DeviceUser
 import com.merxury.blocker.core.rule.backup.BackupSet
 import com.merxury.blocker.core.rule.backup.BlockerBackupSets
@@ -113,11 +115,20 @@ class SettingsViewModel @Inject constructor(
     private val selectedUsers: SelectedUserRepository,
     private val deviceUsers: DeviceUserRepository,
     private val backupSets: BlockerBackupSets,
+    private val permissionMonitor: PermissionMonitor,
     @Dispatcher(IO) private val ioDispatcher: CoroutineDispatcher,
 ) : AndroidViewModel(appContext) {
     private val ruleDialog = MutableStateFlow<SettingsRuleDialog?>(null)
     private var backupLookup: Job? = null
     private val keepWorkObservers = mutableMapOf<String, Job>()
+
+    /** 权限诊断日志，设置页可一键复制出去反馈问题。 */
+    val accessDiagnostics: StateFlow<ChannelDiagnostics> = permissionMonitor.accessDiagnostics
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = ChannelDiagnostics.EMPTY,
+        )
 
     val settingsUiState: StateFlow<SettingsUiState> =
         userDataRepository.userData

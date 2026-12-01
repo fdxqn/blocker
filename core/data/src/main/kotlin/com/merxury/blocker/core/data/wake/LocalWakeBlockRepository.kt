@@ -44,6 +44,7 @@ import com.merxury.blocker.core.model.wake.WakeBlockMethod
 import com.merxury.blocker.core.model.wake.WakeBlockOutcome
 import com.merxury.blocker.core.model.wake.WakePath
 import com.merxury.blocker.core.privileged.PrivilegedChannel
+import com.merxury.blocker.core.privileged.requestAccess
 import com.merxury.blocker.core.privileged.withoutPermissionPrompts
 import com.merxury.blocker.core.utils.currentUserId
 import com.merxury.core.ifw.ManagedWakeRules
@@ -493,7 +494,7 @@ internal class LocalWakeBlockRepository @Inject constructor(
     ): WakeBlockOutcome = withContext(io) {
         try {
             if (!hasChanges()) return@withContext WakeBlockOutcome(emptySet(), null)
-            val connected = currentUserId() == UserId.SYSTEM && channel.connect() is ChannelState.Ready
+            val connected = currentUserId() == UserId.SYSTEM && channel.requestAccess() is ChannelState.Ready
             lock.withLock {
                 val identity = if (connected) (channel.state.value as? ChannelState.Ready)?.identity else null
                 withoutPermissionPrompts { action(identity) }

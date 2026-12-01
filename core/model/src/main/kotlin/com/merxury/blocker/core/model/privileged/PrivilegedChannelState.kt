@@ -71,3 +71,35 @@ enum class UnavailableReason {
     /** Acquiring failed for another reason, or the channel died while in use. */
     FAILED,
 }
+
+/** Which privileged service a state belongs to. */
+enum class TransportKind {
+    /** Started through `su` (IFW / PM / IFW+PM controller types). */
+    ROOT,
+
+    /** Reached through the Shizuku / Sui binder (SHIZUKU controller type). */
+    SHIZUKU,
+}
+
+/**
+ * A snapshot of the last attempts to obtain system access. Blocker shows this to the user so a
+ * failed grant can be diagnosed on the device without adb or logcat.
+ */
+data class ChannelDiagnostics(
+    /** The transport the controller type in settings asks for. */
+    val selectedKind: TransportKind? = null,
+    /** The transport actually serving calls, which may be the fallback one. */
+    val activeKind: TransportKind? = null,
+    val rootState: ChannelState = ChannelState.Unavailable(UnavailableReason.NOT_CHECKED),
+    val shizukuState: ChannelState = ChannelState.Unavailable(UnavailableReason.NOT_CHECKED),
+    /** The last unexpected exception, if a third-party root channel threw one. */
+    val lastError: String? = null,
+    val attempts: Int = 0,
+    /** Recent diagnosis log lines, and the file they are mirrored to. */
+    val logTail: String = "",
+    val logPath: String = "",
+) {
+    companion object {
+        val EMPTY = ChannelDiagnostics()
+    }
+}

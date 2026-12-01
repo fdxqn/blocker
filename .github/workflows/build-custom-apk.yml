@@ -15,13 +15,16 @@ on:
     branches:
       - main
     paths:
-      - 'core/ai-assistant/**'
-      - 'feature/appdetail/**'
-      - 'feature/settings/**'
+      # Keep every source module in the filter: earlier builds silently skipped fixes made in
+      # core/component-controller, core/data and core/domain, so the APK never contained them.
+      - 'core/**'
+      - 'feature/**'
       - 'app-compose/**'
+      - 'sync/**'
       - 'gradle/**'
       - 'build-logic/**'
       - 'settings.gradle.kts'
+      - 'build.gradle.kts'
       - '.github/workflows/build-custom-apk.yml'
 
 jobs:

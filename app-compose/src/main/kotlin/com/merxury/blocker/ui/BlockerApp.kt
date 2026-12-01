@@ -18,6 +18,8 @@
 package com.merxury.blocker.ui
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -28,13 +30,16 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration.Long
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.WindowAdaptiveInfo
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
@@ -45,10 +50,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -75,6 +85,10 @@ import com.merxury.blocker.core.designsystem.icon.Icon.ImageVectorIcon
 import com.merxury.blocker.core.designsystem.theme.IconThemingState
 import com.merxury.blocker.core.navigation.Navigator
 import com.merxury.blocker.core.navigation.toEntries
+import com.merxury.blocker.core.model.privileged.ChannelDiagnostics
+import com.merxury.blocker.core.model.privileged.ChannelState
+import com.merxury.blocker.core.model.privileged.PrivilegedIdentity
+import com.merxury.blocker.core.model.privileged.TransportKind
 import com.merxury.blocker.core.model.privileged.UnavailableReason
 import com.merxury.blocker.core.ui.LocalSnackbarHostState
 import com.merxury.blocker.feature.appdetail.impl.navigation.appDetailEntry
@@ -96,16 +110,99 @@ import com.merxury.blocker.navigation.topLevelTransition
 /**
  * 权限失败时给出可执行的提示，而不是一句“无法获取权限”。
  *
- * 原因来自特权通道：DENIED 是 su/Shizuku 授权被拒，NOT_RUNNING 是服务没启动，
- * 其余情况沿用原文案。
+ * 原因来自特权通道：DENIED 是 su/Shizuku 授权被拒，NOT_RUNNING 是服务没启动；
+ * 其余情况把两条通道的实测结果一起说出来，用户不用猜。
  */
 @Composable
-private fun permissionHintFor(reason: UnavailableReason?): String = when (reason) {
+private fun permissionHintFor(reason: UnavailableReason?, diagnostics: ChannelDiagnostics): String = when (reason) {
     UnavailableReason.DENIED -> stringResource(R.string.permission_denied_hint)
     UnavailableReason.NOT_RUNNING -> stringResource(R.string.permission_not_running_hint)
     UnavailableReason.UNSUPPORTED_VERSION -> stringResource(R.string.permission_unsupported_hint)
     UnavailableReason.TIMED_OUT -> stringResource(R.string.permission_timeout_hint)
-    else -> stringResource(R.string.no_permission_hint)
+    else -> stringResource(
+        R.string.permission_hint_with_states,
+        describeState(diagnostics.rootState),
+        describeState(diagnostics.shizukuState),
+    )
+}
+
+private fun describeState(state: ChannelState): String = when (state) {
+    is ChannelState.Ready -> when (state.identity) {
+        PrivilegedIdentity.ROOT -> "可用（Root）"
+        PrivilegedIdentity.SYSTEM -> "可用（系统）"
+        PrivilegedIdentity.SHELL -> "可用（Shell，功能受限）"
+    }
+
+    is ChannelState.Unavailable -> when (state.reason) {
+        UnavailableReason.NOT_CHECKED -> "未检测"
+        UnavailableReason.NOT_RUNNING -> "服务未运行"
+        UnavailableReason.DENIED -> "未授权/被拒绝"
+        UnavailableReason.UNSUPPORTED_VERSION -> "版本过低"
+        UnavailableReason.TIMED_OUT -> "授权超时"
+        UnavailableReason.FAILED -> "连接失败"
+    }
+}
+
+private fun describeKind(kind: TransportKind?): String = when (kind) {
+    TransportKind.ROOT -> "Root(su)"
+    TransportKind.SHIZUKU -> "Shizuku/Sui"
+    null -> "无"
+}
+
+private fun diagnosisText(diagnostics: ChannelDiagnostics): String = buildString {
+    appendLine("设置中的工作方式：${describeKind(diagnostics.selectedKind)}")
+    appendLine("实际可用通道：${describeKind(diagnostics.activeKind)}")
+    appendLine("Root(su)：${describeState(diagnostics.rootState)}")
+    appendLine("Shizuku/Sui：${describeState(diagnostics.shizukuState)}")
+    appendLine("连接尝试次数：${diagnostics.attempts}")
+    appendLine("最后一次异常：${diagnostics.lastError ?: "无"}")
+    appendLine("日志文件：${diagnostics.logPath.ifEmpty { "尚未生成" }}")
+    appendLine()
+    appendLine("排查建议：")
+    appendLine("· Magisk / KernelSU / APatch：在 root 管理器给 Blocker 授权，设置里选 IFW / PM / IFW+PM。")
+    appendLine("· Sui / Shizuku：先启动服务并给 Blocker 授权，设置里选 Shizuku。")
+    appendLine("· 两条通道现在都会自动尝试，点「授予权限」可立即重试。")
+    appendLine()
+    appendLine("──── 运行日志 ────")
+    append(diagnostics.logTail.ifEmpty { "（暂无记录，请先点一次「授予权限」）" })
+}
+
+@Composable
+private fun PermissionDiagnosisDialog(
+    diagnostics: ChannelDiagnostics,
+    onDismiss: () -> Unit,
+) {
+    val clipboard = LocalClipboardManager.current
+    var copied by remember { mutableStateOf(false) }
+    val text = diagnosisText(diagnostics)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.permission_diagnosis_title)) },
+        text = {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    clipboard.setText(AnnotatedString(text))
+                    copied = true
+                },
+            ) {
+                Text(
+                    stringResource(
+                        if (copied) R.string.diagnosis_copied else R.string.copy_diagnosis,
+                    ),
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
+        },
+    )
 }
 
 @Composable
@@ -120,20 +217,25 @@ fun BlockerApp(
 
         val appPermission by appState.currentPermission.collectAsStateWithLifecycle()
         val unavailableReason by appState.unavailableReason.collectAsState(initial = null)
-        val noPermissionHint = permissionHintFor(unavailableReason)
+        val diagnostics by appState.accessDiagnostics.collectAsStateWithLifecycle()
+        val noPermissionHint = permissionHintFor(unavailableReason, diagnostics)
+        val currentHint by rememberUpdatedState(noPermissionHint)
         val shellPermissionHint = stringResource(R.string.shell_permission_hint)
-        val actionLabel = stringResource(R.string.close)
+        val actionLabel = stringResource(R.string.diagnose)
+        val closeLabel = stringResource(R.string.close)
+        var showDiagnosis by remember { mutableStateOf(false) }
         LaunchedEffect(appPermission) {
             if (appPermission == NO_PERMISSION) {
-                snackbarHostState.showSnackbar(
-                    message = noPermissionHint,
+                val result = snackbarHostState.showSnackbar(
+                    message = currentHint,
                     actionLabel = actionLabel,
                     duration = Long,
                 )
+                if (result == SnackbarResult.ActionPerformed) showDiagnosis = true
             } else if (appPermission == SHELL_USER) {
                 snackbarHostState.showSnackbar(
                     message = shellPermissionHint,
-                    actionLabel = actionLabel,
+                    actionLabel = closeLabel,
                     duration = Long,
                 )
             }
@@ -145,6 +247,9 @@ fun BlockerApp(
                 updateIconThemingState = updateIconThemingState,
                 windowAdaptiveInfo = windowAdaptiveInfo,
             )
+        }
+        if (showDiagnosis) {
+            PermissionDiagnosisDialog(diagnostics) { showDiagnosis = false }
         }
     }
 }

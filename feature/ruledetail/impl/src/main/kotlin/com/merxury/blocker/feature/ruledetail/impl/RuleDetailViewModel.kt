@@ -42,6 +42,7 @@ import com.merxury.blocker.core.model.history.OperationSource
 import com.merxury.blocker.core.model.privileged.CallResult
 import com.merxury.blocker.core.model.privileged.ChannelState
 import com.merxury.blocker.core.privileged.PrivilegedChannel
+import com.merxury.blocker.core.privileged.requestAccess
 import com.merxury.blocker.core.ui.ProcessingProgress
 import com.merxury.blocker.core.ui.TabState
 import com.merxury.blocker.core.ui.control.ControlMessage
@@ -263,7 +264,7 @@ class RuleDetailViewModel @AssistedInject constructor(
 
     /** Asks for root or Shizuku access, which may show a prompt. */
     fun grantAccess() = viewModelScope.launch {
-        if (channel.connect() !is ChannelState.Ready) Timber.i("Access was not granted from rule $ruleId")
+        if (channel.requestAccess() !is ChannelState.Ready) Timber.i("Access was not granted from rule $ruleId")
     }
 
     fun onMessageShown(id: Long) {

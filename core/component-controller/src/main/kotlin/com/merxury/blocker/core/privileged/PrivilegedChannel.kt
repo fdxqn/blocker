@@ -16,9 +16,12 @@
 
 package com.merxury.blocker.core.privileged
 
+import com.merxury.blocker.core.model.privileged.ChannelDiagnostics
 import com.merxury.blocker.core.model.privileged.ChannelState
 import com.merxury.blocker.core.model.privileged.UnavailableReason
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.AbstractCoroutineContextElement
@@ -37,6 +40,13 @@ interface PrivilegedChannel {
      * service.
      */
     val state: StateFlow<ChannelState>
+
+    /**
+     * What the last connection attempts found, for the on-device permission diagnosis screen.
+     * Fakes and tests get an empty snapshot by default.
+     */
+    val diagnostics: StateFlow<ChannelDiagnostics>
+        get() = MutableStateFlow(ChannelDiagnostics.EMPTY)
 
     /**
      * Acquires the channel (this may show the su or Shizuku permission prompt) and updates
@@ -58,6 +68,19 @@ interface PrivilegedChannel {
      * revoked.
      */
     suspend fun connectIfGranted(): ChannelState
+}
+
+/**
+ * Every foreground "Grant access" button goes through here. A third-party root implementation
+ * (Sui and friends) can throw from its binder calls; without this wrapper the exception escapes
+ * the ViewModel coroutine and takes the whole app down. Cancellation is never swallowed.
+ */
+suspend fun PrivilegedChannel.requestAccess(): ChannelState = try {
+    connect()
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Throwable) {
+    ChannelState.Unavailable(UnavailableReason.FAILED)
 }
 
 /**

@@ -42,9 +42,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
@@ -83,6 +85,7 @@ import com.merxury.blocker.feature.impl.settings.item.BlockerRulesSettings
 import com.merxury.blocker.feature.impl.settings.item.AboutAndSupportSection
 import com.merxury.blocker.feature.impl.settings.item.BlockerSettings
 import com.merxury.blocker.feature.impl.settings.item.IfwRulesSettings
+import com.merxury.blocker.feature.impl.settings.item.permissionDiagnosisText
 import com.merxury.blocker.feature.impl.settings.item.PmRulesSettings
 import com.merxury.blocker.feature.impl.settings.item.SwitchSettingItem
 import com.merxury.blocker.feature.impl.settings.item.ThemeSettings
@@ -101,9 +104,11 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val settingsUiState by viewModel.settingsUiState.collectAsStateWithLifecycle()
+    val diagnostics by viewModel.accessDiagnostics.collectAsStateWithLifecycle()
     val events = remember(viewModel) { viewModel.eventFlow.withIndex() }
     val event by events.collectAsState(initial = null)
     val coroutineScope = rememberCoroutineScope()
+    val clipboard = LocalClipboardManager.current
     val getMatFileResult = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument(), viewModel::importMyAndroidToolsRules)
     val fileManagerRequired = stringResource(string.feature_settings_api_file_manager_required)
     val pickMatFile: () -> Unit = {
@@ -149,6 +154,12 @@ fun SettingsScreen(
         resetIfwRules = viewModel::resetIfwRules,
         resetPmRules = { viewModel.startRuleAction(SettingsRuleAction.RESET_PM) },
         importMatRules = { viewModel.startRuleAction(SettingsRuleAction.IMPORT_MAT, pickMatFile) },
+        onDiagnosisClick = {
+            clipboard.setText(AnnotatedString(permissionDiagnosisText(diagnostics)))
+            coroutineScope.launch {
+                snackbarHostState.showSnackbar("诊断日志已复制，可直接粘贴发送")
+            }
+        },
     )
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         val notificationPermissionState = rememberPermissionState(permission.POST_NOTIFICATIONS)
@@ -219,6 +230,7 @@ fun SettingsScreen(
     resetPmRules: () -> Unit = { },
     importMatRules: () -> Unit = { },
     onHistoryClick: () -> Unit = { },
+    onDiagnosisClick: () -> Unit = { },
 ) {
     Column(
         modifier = modifier,
@@ -261,6 +273,7 @@ fun SettingsScreen(
                     resetPmRules = resetPmRules,
                     importMatRules = importMatRules,
                     onHistoryClick = onHistoryClick,
+                    onDiagnosisClick = onDiagnosisClick,
                 )
             }
         }
@@ -294,6 +307,7 @@ fun SettingsContent(
     resetPmRules: () -> Unit = { },
     importMatRules: () -> Unit = { },
     onHistoryClick: () -> Unit = { },
+    onDiagnosisClick: () -> Unit = { },
 ) {
     Column(
         modifier = modifier
@@ -370,7 +384,7 @@ fun SettingsContent(
             title = "关于与支持",
             extraIconPadding = true,
         )
-        AboutAndSupportSection()
+        AboutAndSupportSection(onDiagnosisClick = onDiagnosisClick)
         Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.safeDrawing))
     }
 }

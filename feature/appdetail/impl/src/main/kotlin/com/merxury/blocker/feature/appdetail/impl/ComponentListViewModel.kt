@@ -41,6 +41,7 @@ import com.merxury.blocker.core.model.privileged.UnavailableReason
 import com.merxury.blocker.core.model.system.ReadFailure
 import com.merxury.blocker.core.model.system.ReadResult
 import com.merxury.blocker.core.privileged.PrivilegedChannel
+import com.merxury.blocker.core.privileged.requestAccess
 import com.merxury.blocker.core.ui.component.ComponentRow
 import com.merxury.blocker.core.ui.component.toRow
 import com.merxury.blocker.feature.appdetail.api.navigation.AppDetailTabs
@@ -287,7 +288,7 @@ class ComponentListViewModel @AssistedInject constructor(
 
     /** Asks for root or Shizuku access, which may show a prompt. */
     fun grantAccess() = viewModelScope.launch {
-        if (channel.connect() !is ChannelState.Ready) message.value = ListMessage.GrantFailed
+        if (channel.requestAccess() !is ChannelState.Ready) message.value = ListMessage.GrantFailed
     }
 
     /** Starts [activity]; a blocked one stays blocked, as its switch shows. */

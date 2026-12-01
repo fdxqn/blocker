@@ -39,6 +39,7 @@ import com.merxury.blocker.core.model.system.InstalledApp
 import com.merxury.blocker.core.model.system.ReadFailure
 import com.merxury.blocker.core.model.system.ReadResult
 import com.merxury.blocker.core.privileged.PrivilegedChannel
+import com.merxury.blocker.core.privileged.requestAccess
 import com.merxury.blocker.core.ui.applist.AppActionFailed
 import com.merxury.blocker.core.ui.applist.appRows
 import com.merxury.blocker.core.ui.profile.toProfileTab
@@ -184,7 +185,7 @@ class AppListViewModel @Inject internal constructor(
 
     /** Asks for root or Shizuku access, which may show a prompt, as a failure for its lack offers. */
     fun grantAccess() = viewModelScope.launch {
-        if (channel.connect() !is ChannelState.Ready) Timber.i("Access was not granted from the app list")
+        if (channel.requestAccess() !is ChannelState.Ready) Timber.i("Access was not granted from the app list")
     }
 
     fun onMessageShown() {

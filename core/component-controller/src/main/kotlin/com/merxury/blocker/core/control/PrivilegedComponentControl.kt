@@ -43,6 +43,7 @@ import com.merxury.blocker.core.model.privileged.PrivilegedIdentity
 import com.merxury.blocker.core.model.system.ReadFailure
 import com.merxury.blocker.core.model.system.ReadResult
 import com.merxury.blocker.core.privileged.PrivilegedChannel
+import com.merxury.blocker.core.privileged.requestAccess
 import com.merxury.blocker.core.privileged.PrivilegedExecutor
 import com.merxury.blocker.core.privileged.calls.SetComponentEnabledSettings
 import com.merxury.blocker.core.privileged.permissionPromptsAllowed
@@ -88,7 +89,7 @@ internal class PrivilegedComponentControl @Inject constructor(
         val packages = request.components.distinctBy { it.id }.groupBy { it.id.packageName }
         if (packages.isNotEmpty() && channel.state.value !is ChannelState.Ready && permissionPromptsAllowed()) {
             Timber.i("Connect the privileged channel to ${request.goal} components")
-            channel.connect()
+            channel.requestAccess()
         }
         val results = mutableListOf<ControlResult>()
         packages.forEach { (packageName, components) ->

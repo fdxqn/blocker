@@ -41,6 +41,7 @@ import com.merxury.blocker.core.model.control.ControlGoal
 import com.merxury.blocker.core.model.control.ControlRequest
 import com.merxury.blocker.core.model.history.OperationSource
 import com.merxury.blocker.core.privileged.PrivilegedChannel
+import com.merxury.blocker.core.privileged.requestAccess
 import com.merxury.blocker.core.result.Result
 import com.merxury.blocker.core.ui.control.ControlMessage
 import com.merxury.blocker.core.ui.control.QueuedControlMessage
@@ -272,7 +273,7 @@ class DebloaterViewModel @Inject constructor(
     }
 
     fun grantAccess() {
-        viewModelScope.launch { channel.connect() }
+        viewModelScope.launch { channel.requestAccess() }
     }
 
     fun dismissError() {

@@ -57,7 +57,15 @@ internal class DefaultShizukuInitializer @Inject constructor(
     override suspend fun registerShizukuIfGranted(): RegisterShizukuResult = register(mayAsk = false)
 
     private suspend fun register(mayAsk: Boolean): RegisterShizukuResult {
-        if (withTimeoutOrNull(SHIZUKU_BINDER_TIMEOUT) { awaitBinder() } == null) {
+        val binderReady = try {
+            withTimeoutOrNull(SHIZUKU_BINDER_TIMEOUT) { awaitBinder() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Waiting for the Shizuku/Sui binder failed")
+            return Failed(e)
+        }
+        if (binderReady == null) {
             Timber.w("No Shizuku binder within $SHIZUKU_BINDER_TIMEOUT, Shizuku is not running")
             return NotRunning
         }
@@ -92,6 +100,11 @@ internal class DefaultShizukuInitializer @Inject constructor(
 
     // The sticky listener fires at once if the binder is already there and again on every
     // Shizuku restart, so it is removed as soon as the wait ends.
+    //
+    // Sui and some Shizuku builds throw from the static listener calls when their binder is not
+    // in the state the API expects. That used to escape all the way to the UI and crash Blocker
+    // right after the user tapped "Grant access". Resume with a plain Unit instead: the caller
+    // then checks the permission and reports a normal Denied / Failed result.
     override suspend fun awaitBinder() {
         var listener: Shizuku.OnBinderReceivedListener? = null
         try {
@@ -99,10 +112,21 @@ internal class DefaultShizukuInitializer @Inject constructor(
                 val resumed = AtomicBoolean()
                 val callback = Shizuku.OnBinderReceivedListener { cont.resumeIfActive(resumed) { Unit } }
                 listener = callback
-                shizuku.addBinderReceivedListenerSticky(callback)
+                try {
+                    shizuku.addBinderReceivedListenerSticky(callback)
+                } catch (e: Exception) {
+                    // Resume rather than cancel: a cancellation here would tear down the whole
+                    // permission flow instead of reporting one failed attempt.
+                    Timber.w(e, "Shizuku/Sui binder listener is unavailable")
+                    cont.resumeIfActive(resumed) { Unit }
+                }
             }
         } finally {
-            listener?.let(shizuku::removeBinderReceivedListener)
+            try {
+                listener?.let(shizuku::removeBinderReceivedListener)
+            } catch (e: Exception) {
+                Timber.w(e, "Cannot remove the Shizuku/Sui binder listener")
+            }
         }
     }
 

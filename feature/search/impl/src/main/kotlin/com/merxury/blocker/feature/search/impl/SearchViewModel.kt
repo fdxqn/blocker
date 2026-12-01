@@ -50,6 +50,7 @@ import com.merxury.blocker.core.model.privileged.UnavailableReason
 import com.merxury.blocker.core.model.system.AppAction
 import com.merxury.blocker.core.model.system.ReadResult
 import com.merxury.blocker.core.privileged.PrivilegedChannel
+import com.merxury.blocker.core.privileged.requestAccess
 import com.merxury.blocker.core.ui.ProcessingProgress
 import com.merxury.blocker.core.ui.applist.AppActionFailed
 import com.merxury.blocker.core.ui.applist.appRows
@@ -254,7 +255,7 @@ class SearchViewModel @Inject internal constructor(
 
     /** Asks for root or Shizuku access, which may show a prompt. */
     fun grantAccess() = viewModelScope.launch {
-        if (channel.connect() !is ChannelState.Ready) Timber.i("Access was not granted from the search")
+        if (channel.requestAccess() !is ChannelState.Ready) Timber.i("Access was not granted from the search")
     }
 
     /**
