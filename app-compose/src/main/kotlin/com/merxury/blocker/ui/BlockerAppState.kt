@@ -66,6 +66,11 @@ class BlockerAppState(
     permissionMonitor: PermissionMonitor,
 ) {
     val currentPermission = permissionMonitor.permissionStatus
+        .stateIn(
+            scope = coroutineScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = null,
+        )
 
     /** 没有权限时的具体原因，用于选出可执行的提示。 */
     val unavailableReason = permissionMonitor.unavailableReason
