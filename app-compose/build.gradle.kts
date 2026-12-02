@@ -42,8 +42,8 @@ android {
         // a locally built APK uninstallable as an upgrade. CI keeps counting from git.
         val versionOverride = (project.findProperty("blockerVersionCode") as? String)?.toIntOrNull()
         versionCode = versionOverride ?: gitCommitCount.toIntOrNull() ?: 1
-        // 自定义版本号：上游的 2.0.<提交数> 后面接本次发布的构建号 261130
-        versionName = "2.0.$versionCode-261130"
+        // 自定义版本号：上游的 2.0.<提交数> 后面接本次发布的构建号 261202
+        versionName = "2.0.$versionCode-261202"
 
         // Custom test runner to set up Hilt dependency graph
         testInstrumentationRunner = "com.merxury.blocker.core.testing.BlockerTestRunner"
