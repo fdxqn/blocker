@@ -15,4 +15,8 @@
 -->
 <lint>
     <issue id="MissingTranslation" severity="informational" />
+    <!-- Blocker talks to model gateways the user runs themselves, often over plain HTTP on the
+         LAN (for example 192.168.1.180:3425). network_security_config cannot express a subnet
+         wildcard, so cleartext is allowed for the whole app; every built-in preset stays https. -->
+    <issue id="UsesCleartextTraffic" severity="ignore" />
 </lint>
