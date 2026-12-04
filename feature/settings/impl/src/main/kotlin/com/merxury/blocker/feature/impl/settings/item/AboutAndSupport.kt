@@ -17,13 +17,21 @@
 package com.merxury.blocker.feature.impl.settings.item
 
 import android.content.ActivityNotFoundException
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
@@ -34,6 +42,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,7 +56,10 @@ import com.merxury.blocker.core.model.privileged.PrivilegedIdentity
 import com.merxury.blocker.core.model.privileged.TransportKind
 import com.merxury.blocker.core.model.privileged.UnavailableReason
 import com.merxury.blocker.core.ui.BlockerSettingItem
+import com.merxury.blocker.core.ui.LocalSnackbarHostState
 import com.merxury.blocker.feature.settings.impl.R
+import kotlinx.coroutines.launch
+import timber.log.Timber
 
 /**
  * 与这个改版相关的对外链接。
@@ -83,6 +95,7 @@ fun AboutAndSupportSection(
 ) {
     val context = LocalContext.current
     var showWeChatDialog by remember { mutableStateOf(false) }
+    var showDonateDialog by remember { mutableStateOf(false) }
 
     Column(modifier = modifier) {
         BlockerSettingItem(
@@ -129,6 +142,12 @@ fun AboutAndSupportSection(
             onItemClick = { showWeChatDialog = true },
             extraIconPadding = true,
         )
+        BlockerSettingItem(
+            title = "赞助支持作者",
+            summary = "微信 / 支付宝扫码，感谢你的支持",
+            onItemClick = { showDonateDialog = true },
+            extraIconPadding = true,
+        )
     }
 
     if (showWeChatDialog) {
@@ -161,6 +180,106 @@ fun AboutAndSupportSection(
             },
         )
     }
+
+    if (showDonateDialog) {
+        DonateDialog(onDismiss = { showDonateDialog = false })
+    }
+}
+
+/**
+ * 赞助弹窗：展示收款码，可以保存到相册后再用微信或支付宝识别。
+ */
+@Composable
+private fun DonateDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val snackbarHostState = LocalSnackbarHostState.current
+    val scope = rememberCoroutineScope()
+    var saved by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("赞助支持作者") },
+        text = {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.feature_settings_impl_donate_qr),
+                    contentDescription = "赞助二维码",
+                    modifier = Modifier.width(240.dp),
+                )
+                Text(
+                    text = if (saved) {
+                        "已保存到相册，真心感谢你的支持！"
+                    } else {
+                        "微信或支付宝扫码；也可以保存到相册后再识别。"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                BlockerTextButton(
+                    onClick = {
+                        if (saveQrToGallery(context)) {
+                            saved = true
+                            scope.launch {
+                                snackbarHostState.showSnackbar("已保存到相册，谢谢你的支持！")
+                            }
+                        } else {
+                            scope.launch {
+                                snackbarHostState.showSnackbar("保存失败，请允许存储权限后再试")
+                            }
+                        }
+                    },
+                ) {
+                    Text(if (saved) "再保存一次" else "保存到相册")
+                }
+            }
+        },
+        confirmButton = {
+            BlockerTextButton(onClick = onDismiss) {
+                Text("关闭")
+            }
+        },
+    )
+}
+
+/** 把赞助二维码写进相册；Android 10 起不需要存储权限。 */
+private fun saveQrToGallery(context: Context): Boolean = try {
+    val bitmap = BitmapFactory.decodeResource(context.resources, R.drawable.feature_settings_impl_donate_qr)
+    when {
+        bitmap == null -> false
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> {
+            val values = ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, "blocker_donate_${System.currentTimeMillis()}.png")
+                put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/Blocker")
+                put(MediaStore.Images.Media.IS_PENDING, 1)
+            }
+            val resolver = context.contentResolver
+            val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+            if (uri == null) {
+                false
+            } else {
+                resolver.openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                values.clear()
+                values.put(MediaStore.Images.Media.IS_PENDING, 0)
+                resolver.update(uri, values, null, null)
+                true
+            }
+        }
+
+        else -> {
+            @Suppress("DEPRECATION")
+            MediaStore.Images.Media.insertImage(context.contentResolver, bitmap, "blocker_donate", "Blocker support") != null
+        }
+    }
+} catch (e: Exception) {
+    Timber.e(e, "Cannot save the donation QR code")
+    false
 }
 
 /** 可以整段复制出去的诊断文本，便于在拿不到 adb 的设备上反馈问题。 */

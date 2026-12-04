@@ -132,60 +132,64 @@ fun OneClickAnalyzeBar(
         shape = RoundedCornerShape(12.dp),
         tonalElevation = 2.dp,
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+                .padding(horizontal = 14.dp, vertical = 12.dp),
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = if (isAnalyzing && progressTotal > 0) {
-                        "正在解析 $progressDone / $progressTotal 个组件"
-                    } else if (unknownCount > 0) {
-                        "还有 $unknownCount 个未知组件待解读"
-                    } else {
-                        "当前列表组件已全部解读"
-                    },
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                Text(
-                    text = if (isAnalyzing) {
-                        "逐批提交，完成的结果会立刻写回本地缓存"
-                    } else {
-                        "离线规则优先，AI 解析结果自动本地缓存"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (isAnalyzing && progressTotal > 0) {
-                    LinearProgressIndicator(
-                        progress = { progressDone.toFloat() / progressTotal },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 6.dp),
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            BlockerOutlinedButton(onClick = onOpenAiSettings) {
-                Text("模型")
-            }
-            Spacer(modifier = Modifier.width(6.dp))
-            BlockerButton(
-                onClick = onAnalyzeClick,
-                enabled = !isAnalyzing && unknownCount > 0,
-            ) {
-                if (isAnalyzing) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("解析中")
+            Text(
+                text = if (isAnalyzing && progressTotal > 0) {
+                    "正在解析 $progressDone / $progressTotal 个组件"
+                } else if (unknownCount > 0) {
+                    "还有 $unknownCount 个未知组件待解读"
                 } else {
-                    Text("一键解析")
+                    "当前列表组件已全部解读"
+                },
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Text(
+                text = if (isAnalyzing) {
+                    "逐批提交，完成的结果会立刻写回本地缓存"
+                } else {
+                    "离线规则优先，AI 解析结果自动本地缓存"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+            if (isAnalyzing && progressTotal > 0) {
+                LinearProgressIndicator(
+                    progress = { progressDone.toFloat() / progressTotal },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.End,
+            ) {
+                BlockerOutlinedButton(onClick = onOpenAiSettings) {
+                    Text("模型")
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                BlockerButton(
+                    onClick = onAnalyzeClick,
+                    enabled = !isAnalyzing && unknownCount > 0,
+                ) {
+                    if (isAnalyzing) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("解析中")
+                    } else {
+                        Text("一键解析")
+                    }
                 }
             }
         }
