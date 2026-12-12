@@ -20,6 +20,7 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.merxury.blocker.core.ai.config.AiProviderConfigStore
+import com.merxury.blocker.core.ai.model.AdviceSource
 import com.merxury.blocker.core.ai.model.AiProviderConfig
 import com.merxury.blocker.core.ai.monitor.CrashGuardMonitor
 import com.merxury.blocker.core.ai.monitor.CrashRecoveryAlert
@@ -174,18 +175,30 @@ class ComponentAdviceViewModel @Inject constructor(
      * Runs the offline rules again and sends whatever is still unknown to the configured model, in
      * batches. Capped so one tap cannot turn into hundreds of requests.
      */
-    fun analyze() {
+    fun analyze(targetClassNames: List<String> = emptyList()) {
         val state = _uiState.value
         if (state.isAnalyzing) return
         if (!state.config.isReady()) {
             showMessage("请先填写接口地址与 API Key")
             return
         }
-        val inputs = pendingInputs.take(MAX_COMPONENTS_PER_RUN)
+        val currentAdvice = state.advice
+        val candidates = if (targetClassNames.isNotEmpty()) {
+            val byName = pendingInputs.associateBy { it.componentName }
+            targetClassNames.distinct().mapNotNull { byName[it] }
+        } else {
+            pendingInputs
+        }
+        val unknownCandidates = candidates.filter { input ->
+            val existing = currentAdvice[input.componentName]
+            existing == null || existing.source == AdviceSource.INFERRED
+        }
+        val inputs = unknownCandidates.take(MAX_COMPONENTS_PER_RUN)
         if (inputs.isEmpty()) {
-            showMessage("当前没有可解析的组件")
+            showMessage("当前没有待解读的未知组件")
             return
         }
+        val remainingAfterRun = (unknownCandidates.size - inputs.size).coerceAtLeast(0)
         _uiState.update { it.copy(isAnalyzing = true) }
         _progress.value = AnalyzeProgress(done = 0, total = inputs.size)
         viewModelScope.launch {
@@ -197,10 +210,13 @@ class ComponentAdviceViewModel @Inject constructor(
             result.fold(
                 onSuccess = { report ->
                     showMessage(
-                        if (report.aiAnalyzedCount == 0) {
-                            "离线规则已覆盖，无需调用模型"
-                        } else {
-                            "已解析 ${report.aiAnalyzedCount} 个组件"
+                        when {
+                            report.aiAnalyzedCount == 0 ->
+                                "离线规则已覆盖，无需调用模型"
+                            remainingAfterRun > 0 ->
+                                "已解析 ${report.aiAnalyzedCount} 个组件，剩余 $remainingAfterRun 个可继续点击解析"
+                            else ->
+                                "已解析 ${report.aiAnalyzedCount} 个组件"
                         },
                     )
                 },

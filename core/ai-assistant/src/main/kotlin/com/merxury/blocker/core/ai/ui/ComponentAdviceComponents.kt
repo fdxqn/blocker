@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.merxury.blocker.core.ai.model.AdviceLevel
+import com.merxury.blocker.core.ai.model.AdviceSource
 import com.merxury.blocker.core.designsystem.component.BlockerButton
 import com.merxury.blocker.core.designsystem.component.BlockerOutlinedButton
 import com.merxury.blocker.core.designsystem.component.BlockerTextButton
@@ -52,6 +54,8 @@ fun ComponentAdviceBanner(
     advice: ComponentAdvice,
     modifier: Modifier = Modifier,
     showPurpose: Boolean = true,
+    isAnalyzing: Boolean = false,
+    onAnalyzeSingle: (() -> Unit)? = null,
 ) {
     val badge = when (advice.level) {
         AdviceLevel.SUGGEST_DISABLE -> BadgeColors.Disable
@@ -94,6 +98,21 @@ fun ComponentAdviceBanner(
                 } else {
                     Spacer(modifier = Modifier.weight(1f))
                 }
+                if (advice.source == AdviceSource.INFERRED && onAnalyzeSingle != null) {
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        modifier = Modifier.clickable(enabled = !isAnalyzing, onClick = onAnalyzeSingle),
+                    ) {
+                        Text(
+                            text = if (isAnalyzing) "解析中" else "AI 解读",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        )
+                    }
+                }
                 Text(
                     text = advice.source.labelZh,
                     style = MaterialTheme.typography.labelSmall,
@@ -124,7 +143,11 @@ fun OneClickAnalyzeBar(
     modifier: Modifier = Modifier,
     progressDone: Int = 0,
     progressTotal: Int = 0,
+    selectedCount: Int = 0,
+    selectedUnknownCount: Int = 0,
 ) {
+    val hasSelection = selectedCount > 0
+    val canAnalyze = !isAnalyzing && if (hasSelection) selectedUnknownCount > 0 else unknownCount > 0
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -138,20 +161,25 @@ fun OneClickAnalyzeBar(
                 .padding(horizontal = 14.dp, vertical = 12.dp),
         ) {
             Text(
-                text = if (isAnalyzing && progressTotal > 0) {
-                    "正在解析 $progressDone / $progressTotal 个组件"
-                } else if (unknownCount > 0) {
-                    "还有 $unknownCount 个未知组件待解读"
-                } else {
-                    "当前列表组件已全部解读"
+                text = when {
+                    isAnalyzing && progressTotal > 0 ->
+                        "正在解析 $progressDone / $progressTotal 个组件"
+                    hasSelection && selectedUnknownCount > 0 ->
+                        "已选 $selectedCount 个组件（$selectedUnknownCount 个待解读）"
+                    hasSelection ->
+                        "已选 $selectedCount 个组件均已解读"
+                    unknownCount > 0 ->
+                        "还有 $unknownCount 个未知组件待解读"
+                    else ->
+                        "当前列表组件已全部解读"
                 },
                 style = MaterialTheme.typography.titleSmall,
             )
             Text(
-                text = if (isAnalyzing) {
-                    "逐批提交，完成的结果会立刻写回本地缓存"
-                } else {
-                    "离线规则优先，AI 解析结果自动本地缓存"
+                text = when {
+                    isAnalyzing -> "逐批提交，完成的结果会立刻写回本地缓存"
+                    hasSelection -> "点击右侧仅解读所选的未知组件"
+                    else -> "离线规则优先，每次最多解析 60 个，也可单点或长按多选解读"
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -178,7 +206,7 @@ fun OneClickAnalyzeBar(
                 Spacer(modifier = Modifier.width(8.dp))
                 BlockerButton(
                     onClick = onAnalyzeClick,
-                    enabled = !isAnalyzing && unknownCount > 0,
+                    enabled = canAnalyze,
                 ) {
                     if (isAnalyzing) {
                         CircularProgressIndicator(
@@ -188,7 +216,7 @@ fun OneClickAnalyzeBar(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("解析中")
                     } else {
-                        Text("一键解析")
+                        Text(if (hasSelection) "解读选中" else "一键解析")
                     }
                 }
             }

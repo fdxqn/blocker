@@ -145,7 +145,7 @@ fun AppDetailScreen(
         list = list,
         control = control,
         adviceState = adviceState,
-        onAnalyze = adviceViewModel::analyze,
+        onAnalyze = { classNames -> adviceViewModel.analyze(classNames) },
         onSaveConfig = adviceViewModel::saveConfig,
         onFetchModels = adviceViewModel::fetchModels,
         progressFlow = adviceViewModel.progress,

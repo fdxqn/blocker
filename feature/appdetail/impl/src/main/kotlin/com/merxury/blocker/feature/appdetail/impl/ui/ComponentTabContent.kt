@@ -81,7 +81,7 @@ internal fun ComponentTabContent(
     isSelectionMode: Boolean = false,
     selected: Set<ComponentId> = emptySet(),
     adviceState: AdviceUiState = AdviceUiState(),
-    onAnalyze: () -> Unit = {},
+    onAnalyze: (List<String>) -> Unit = {},
     onSaveConfig: (AiProviderConfig) -> Unit = {},
     onFetchModels: (AiProviderConfig) -> Unit = {},
     progressFlow: StateFlow<AnalyzeProgress>? = null,
@@ -97,14 +97,36 @@ internal fun ComponentTabContent(
             entry == null || entry.source == AdviceSource.INFERRED
         }
     }
+    val selectedUnknownClassNames = remember(isSelectionMode, selected, advice) {
+        if (!isSelectionMode || selected.isEmpty()) {
+            emptyList()
+        } else {
+            selected
+                .map { it.className }
+                .filter { className ->
+                    val entry = advice[className]
+                    entry == null || entry.source == AdviceSource.INFERRED
+                }
+        }
+    }
+    val selectedCountInTab = if (isSelectionMode) selected.size else 0
 
     Column(modifier = modifier.fillMaxSize()) {
-        if (unknownCount > 0 || adviceState.isAnalyzing) {
+        if (unknownCount > 0 || adviceState.isAnalyzing || selectedCountInTab > 0) {
             AnalyzeBarHost(
                 unknownCount = unknownCount,
+                selectedCount = selectedCountInTab,
+                selectedUnknownCount = selectedUnknownClassNames.size,
                 isAnalyzing = adviceState.isAnalyzing,
                 progressFlow = progressFlow,
-                onAnalyze = onAnalyze,
+                onAnalyze = {
+                    val targets = if (selectedCountInTab > 0) {
+                        selectedUnknownClassNames
+                    } else {
+                        rows.map { it.id.className }
+                    }
+                    onAnalyze(targets)
+                },
                 onOpenSettings = { showAiSettings = true },
             )
         }
@@ -129,6 +151,7 @@ internal fun ComponentTabContent(
                     isSelectionMode = isSelectionMode,
                     selected = selected,
                     adviceState = adviceState,
+                    onAnalyzeSingle = { className -> onAnalyze(listOf(className)) },
                 )
             }
             PullRefreshIndicator(
@@ -162,6 +185,8 @@ internal fun ComponentTabContent(
 @Composable
 private fun AnalyzeBarHost(
     unknownCount: Int,
+    selectedCount: Int,
+    selectedUnknownCount: Int,
     isAnalyzing: Boolean,
     progressFlow: StateFlow<AnalyzeProgress>?,
     onAnalyze: () -> Unit,
@@ -179,6 +204,8 @@ private fun AnalyzeBarHost(
         onOpenAiSettings = onOpenSettings,
         progressDone = progress.done,
         progressTotal = progress.total,
+        selectedCount = selectedCount,
+        selectedUnknownCount = selectedUnknownCount,
     )
 }
 
@@ -190,6 +217,7 @@ private fun ComponentRows(
     isSelectionMode: Boolean,
     selected: Set<ComponentId>,
     adviceState: AdviceUiState,
+    onAnalyzeSingle: (String) -> Unit,
 ) {
     val listState = rememberLazyListState()
     val itemCount = rows.size
@@ -222,6 +250,8 @@ private fun ComponentRows(
                             modifier = Modifier.padding(horizontal = 16.dp),
                             // The purpose already took the description slot of the row above.
                             showPurpose = false,
+                            isAnalyzing = adviceState.isAnalyzing,
+                            onAnalyzeSingle = { onAnalyzeSingle(row.id.className) },
                         )
                     }
                 }
